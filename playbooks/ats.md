@@ -70,6 +70,14 @@ Seen 2026-11-22: an education block (school, degree and discipline as searchable
 5. Screening boxes are free text: answer from the CV and `brief.md` only, and show the answers at the screenshot gate.
 6. Success = heading "Success", "Thanks for applying!", same URL. An image CAPTCHA after Submit → handoff.
 
+2026-11-29, six Ashby forms in a headless browser: all submitted with no CAPTCHA (reCAPTCHA present but invisible). Notes:
+- Many boards show "This job has application limits" above the form (click it to expand). Seen: one engineering application per 6 months (a data-labelling marketplace), 2 per 60 days, 2 per 90 days, 5 per 180 days. Read it before choosing several roles at one company; the limit decides how many to send.
+- The limit counts applications already on file, including ones outside the kit's log: the 2-per-90-days board refused the second role with "We couldn't submit your application ... 90 days cooling time after two applications" although the log held only one. Apply to the best-fit role first.
+- The application form's fields come from the public GraphQL endpoint `https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiJobPosting` (query `jobPosting { applicationForm { sections { fieldEntries { ... on FormFieldEntry { isRequired field } } } } }`), so every question can be drafted before the browser opens.
+- System fields have ids, not names: `#_systemfield_name`, `#_systemfield_email`, `#_systemfield_resume` (setInputFiles on it). The first file input on the page is "Autofill from resume", not the Resume field.
+- Yes/No questions are buttons with `aria-pressed`; a "MultiValueSelect" Yes/No is a checkbox; Location is a combobox: type the city, wait, click the option. Date fields take MM/DD/YYYY typed into "Pick date...".
+- Success texts vary: "Your application was successfully submitted", "Thank you for applying to <Company>!", "Thanks for applying!".
+
 ## Eightfold (worked Oct 2026)
 1. Titles on the board can differ from titles on LinkedIn: search the board (`/careers?query=<title>&location=<city>`) and match on the JD text.
 2. Open the job → "Apply Now". CV first: "Upload resume" → confirm the privacy dialog → wait for "File upload completed successfully"; the form autofills. Check each field.

@@ -152,7 +152,8 @@ class Run(Watch):
                               "--force to read the boards anyway")
 
     def test_a_last_run_in_the_future_is_refused(self):
-        self.run_watch(now=NOW + timedelta(days=3))
+        # the CLI reads the real clock, so the stored run must be ahead of it, not of the fixed NOW
+        self.run_watch(now=datetime.now(timezone.utc) + timedelta(days=3))
         self.refused("run", why="in the future")
 
     def test_old_and_unmatched_postings_are_left_out(self):

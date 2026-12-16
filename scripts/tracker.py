@@ -141,7 +141,7 @@ class Table:
         self.path, self.cols, self.changed = path, cols, False
         self.encoding = ("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else
                          "utf-8-sig" if data[:3] == b"\xef\xbb\xbf" else "utf-8")
-        self.lines = read_text(path).splitlines(keepends=True)
+        self.lines = read_text(path, keep_newlines=True).splitlines(keepends=True)
         self.nl = "\r\n" if self.lines and self.lines[0].endswith("\r\n") else "\n"
         self.rows = _parse_table(path, cols, [l.rstrip("\r\n") for l in self.lines])
 

@@ -425,6 +425,12 @@ class Answers(Kit):
     def test_an_answer_over_the_form_limit_fails(self):
         self.fails(self.write(self.entry(limit=50)), "50")
 
+    def test_windows_line_ends_do_not_count_toward_the_limit(self):
+        answer = TRACED.replace(". Trial", ".\nTrial")
+        p = Path(self.write(self.entry(answer, limit=len(answer))))
+        p.write_bytes(p.read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8"))
+        self.assertIn("PASS", self.ok("validate", "--answers", str(p)))
+
     def test_the_bank_keeps_only_approved_answers(self):
         self.fails(self.write(self.entry(), where="profile/answers.md"), "approved")
         self.ok("validate", "--answers", self.write(self.entry(approved="2026-11-19"), where="profile/answers.md"))

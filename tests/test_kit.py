@@ -1230,7 +1230,7 @@ class CheckIn(Kit):
         self.save_profile()
         self.add()
         self.green_light("acme", extra=("--only", "checkin"))
-        self.assertIn("their email in this thread", (self.root / "outreach" / "preview.html").read_text())
+        self.assertIn("their email in this thread", (self.root / "outreach" / "preview.html").read_text(encoding="utf-8"))
         self.ok("mail", "send", "acme")
         msg = FakeSMTP.sent[-1]
         self.assertEqual(len(FakeSMTP.sent), 1)
@@ -1284,13 +1284,13 @@ class CheckIn(Kit):
 
     def test_do_not_contact_blocks_the_check_in(self):
         self.add()
-        (self.root / "outreach" / "do-not-contact.md").write_text("noa.bar@example.com asked 2026-11-01\n")
+        (self.root / "outreach" / "do-not-contact.md").write_text("noa.bar@example.com asked 2026-11-01\n", encoding="utf-8")
         self.refused("mail", "preview", "acme", "--no-open", "--only", "checkin", why="do-not-contact")
 
     def test_check_in_waits_for_the_application(self):
         self.add()
         log = self.root / "outreach" / "log.md"
-        log.write_text(log.read_text().replace("| submitted |", "| draft |"))
+        log.write_text(log.read_text(encoding="utf-8").replace("| submitted |", "| draft |"), encoding="utf-8")
         self.refused("mail", "preview", "acme", "--no-open", "--only", "checkin", why="Status")
 
 

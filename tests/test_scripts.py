@@ -275,7 +275,7 @@ class IsolatedMode(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cwd:  # an unrelated folder, as a user's shell would be
             for name in self.SCRIPTS:
                 r = subprocess.run([sys.executable, "-I", str(REPO / "scripts" / f"{name}.py"), "--help"],
-                                   cwd=cwd, capture_output=True, text=True, timeout=60)
+                                   cwd=cwd, capture_output=True, encoding="utf-8", timeout=60)
                 self.assertEqual(r.returncode, 0, f"{name}.py: {r.stderr[-400:]}")
                 self.assertNotIn("ModuleNotFoundError", r.stderr, name)
 
@@ -284,7 +284,7 @@ class IsolatedMode(unittest.TestCase):
                             f"sys.path.insert(0, {str(REPO / 'scripts')!r}); "
                             f"runpy.run_path({str(REPO / 'scripts' / 'triage.py')!r}, run_name='__main__'); "
                             f"print(sys.path.count({str(REPO / 'scripts')!r}), file=sys.stderr)"],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stderr.strip().splitlines()[-1], "1")
 

@@ -30,6 +30,7 @@ Confidence: High = published by the person or company, a strict-domain SMTP "exi
 provider "valid" on a strict domain. Medium = two independent sources agree. Low = one guess.
 Exit 2 = hard-fail (bad input)."""
 import argparse
+import os
 import random
 import re
 import smtplib
@@ -273,11 +274,12 @@ def parse_nslookup(out, kind):
 
 
 def system_dns(domain, kind):
-    """Ask the computer's own resolver through nslookup. Raises NetError when it gives no verdict."""
+    """Ask the computer's own resolver through nslookup. Raises NetError when it gives no verdict.
+    Windows prints in the console (OEM) code page; a localized message never stops the parse."""
     import subprocess
     try:
         p = subprocess.run(["nslookup", f"-type={kind}", domain], capture_output=True,
-                           text=True, timeout=20)
+                           encoding="oem" if os.name == "nt" else "utf-8", errors="replace", timeout=20)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise NetError(f"nslookup -type={kind} {domain}: {e}")
     d = parse_nslookup(p.stdout + p.stderr, kind)

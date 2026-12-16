@@ -84,7 +84,7 @@ def main():
     try:
         p = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "_child", str(page), str(a.seconds)],
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
-                             text=True, **detach)
+                             encoding="utf-8", **detach)
     except OSError as e:
         die(f"could not launch the local page server ({sys.executable}): {e}")
     url = p.stdout.readline().strip()

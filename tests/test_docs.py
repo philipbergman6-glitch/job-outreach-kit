@@ -416,3 +416,14 @@ class FitLoop(unittest.TestCase):
         layout = section(read("AGENTS.md"), "Layout")
         self.assertIn("`fit.py`", next(l for l in layout.splitlines() if l.startswith("- Scripts:")))
         self.assertIn("`fit-labels.md`", next(l for l in layout.splitlines() if l.startswith("- `outreach/`")))
+
+
+class License(unittest.TestCase):
+    def test_license_is_mit(self):
+        text = read("LICENSE")
+        self.assertTrue(text.startswith("MIT License"))
+        self.assertIn("Copyright (c) 2026 Philip Bergman", text)
+
+    def test_readme_and_notices_name_it(self):
+        self.assertIn("[`LICENSE`](LICENSE)", section(read("README.md"), "For the curious"))
+        self.assertIn("LICENSE", read("THIRD_PARTY_NOTICES.md"))

@@ -1,5 +1,7 @@
 # Third-party notices
 
+The kit is under the MIT License ([`LICENSE`](LICENSE)); the parts below keep their own licenses.
+
 ## Employer registry (`scripts/data/employers.tsv`)
 
 - **Source:** career-ops employer registry, `employers/boards/`, https://github.com/career-ops-hq/career-ops at commit `58541696402fee52996e04930d790e77f1c84d3d` (2026-11-19).

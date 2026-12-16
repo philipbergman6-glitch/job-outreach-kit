@@ -15,6 +15,7 @@ Usage:
         imprint, privacy, accessibility), including obfuscated and Cloudflare-protected ones.
   emails.py github <org> <domain>
         author addresses at <domain> in the public commits of the org's most recent repos.
+        GITHUB_TOKEN in .env (optional, free) raises GitHub's limit from 60 requests an hour to 5,000.
   emails.py guess <first> <last> <domain> [--known "Name <addr>" ...]
         candidate addresses, ranked by the pattern the known addresses reveal.
   emails.py mx <domain>

@@ -7,6 +7,8 @@ Usage:
   portfolio.py rank <slug|posting>     the entries ranked against a saved posting, each point quoted
   portfolio.py migrate                 an older profile ('hooks' names only): catalog entries to fill in
   portfolio.py github <user>           the owner's public GitHub repositories, as entries to confirm
+                                       (GITHUB_TOKEN in .env, optional and free: 5,000 GitHub requests
+                                       an hour instead of 60)
 
 The catalog is profile.json "portfolio", a list of entries:
   {"id": "launch-playbook",            short, lowercase letters, digits and dashes; unique

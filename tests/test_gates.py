@@ -90,6 +90,19 @@ class Accounts(Sandbox):
         code, out, _ = self.run_cmd("accounts", "record", "gmail", "mailbox", "searched replies from acme.com")
         self.assertEqual(code, 0, out)
 
+    def test_the_template_accounts_pass_and_refuse_until_a_yes(self):
+        """profile.example.json's accounts block (a job site and the mailbox, every use false) is a
+        valid profile, and its mailbox stays refused until the owner says yes."""
+        tpl = json.loads((REPO / "profile" / "profile.example.json").read_text(encoding="utf-8"))
+        self.profile["accounts"] = tpl["accounts"]
+        self.save()
+        code, out, err = self.run_cmd("accounts", "status")
+        self.assertEqual(code, 0, err)
+        self.assertIn("gmail", out)
+        code, out, _ = self.run_cmd("accounts", "check", "gmail", "mailbox")
+        self.assertEqual(code, 3, out)
+        self.assertIn("said no", out)
+
     def test_site_names_match_in_any_case(self):
         self.profile["accounts"] = {"LinkedIn": {"read_people": True}}
         self.save()

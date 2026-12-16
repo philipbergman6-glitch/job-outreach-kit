@@ -7,7 +7,7 @@ Usage:
   watch.py status          the last run, and the postings it found that are still waiting to be
                            scored: in no outreach/triage-*.md, passed.md or log.md yet
 
-The watchlist lives in profile/profile.json -> "watch", written at onboarding step 9:
+The watchlist lives in profile/profile.json -> "watch", started at onboarding step 4, completed at step 9:
   "watch": {"boards": ["greenhouse:acme", {"board": "workday:acme.wd5/External", "search": "marketing"}],
             "title": "product marketing|PMM", "location": "tel aviv|israel|remote", "days": 30}
 boards: board names as jobs.py detect / find print them; an object adds a server-side search
@@ -54,7 +54,7 @@ def _now():
 KEYS = {"boards", "title", "location", "days"}
 BOARD_KEYS = {"board", "search"}
 NO_WATCHLIST = ("SKIP no watchlist yet: profile.json -> watch lists the boards to read on every run "
-                "(ONBOARDING.md step 9)")
+                "(ONBOARDING.md step 4 starts it, step 9 completes it)")
 
 
 def check_watch(path, p):

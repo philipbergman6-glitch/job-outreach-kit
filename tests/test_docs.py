@@ -416,3 +416,85 @@ class FitLoop(unittest.TestCase):
         layout = section(read("AGENTS.md"), "Layout")
         self.assertIn("`fit.py`", next(l for l in layout.splitlines() if l.startswith("- Scripts:")))
         self.assertIn("`fit-labels.md`", next(l for l in layout.splitlines() if l.startswith("- `outreach/`")))
+
+
+class QuickStartMailbox(unittest.TestCase):
+    """The drafts route records each mailbox use (accounts.py record <mail site> mailbox), so the
+    quick start, which skips the rest of step 7, still asks the one mailbox question; and the
+    mailbox's site word is named where it is written and where it is used."""
+
+    def test_quick_start_asks_the_mailbox_question(self):
+        two = section(read("ONBOARDING.md"), "Session 2: ready to apply")
+        line = next(l for l in two.splitlines() if "**Quick start:**" in l)
+        self.assertIn("step 7's `mailbox` question", line)
+        self.assertNotIn("`accounts` stays empty", line)
+
+    def test_the_mail_site_word_is_named(self):
+        seven = section(read("ONBOARDING.md"), "7. Accounts and permissions")
+        self.assertIn("`gmail`", seven)
+        self.assertIn("`<mail site>`", section(read("flow/send.md"), "Setup (once, during onboarding)"))
+        tpl = json.loads(read("profile/profile.example.json"))
+        self.assertIn({"mailbox": False}, tpl["accounts"].values())
+
+    def test_the_prior_contact_check_records_the_mailbox_use(self):
+        line = next(l for l in section(read("flow/apply.md"), "0. Preflight").splitlines()
+                    if "Prior-contact check" in l)
+        self.assertIn("mailbox", line)
+        self.assertIn("accounts.py record <mail site> mailbox", line)
+
+
+class DocsMatchTheirTargets(unittest.TestCase):
+    """Each cross-reference names a row, section or step that exists and says what the code does."""
+
+    def test_step_one_excepts_a_capability_row_that_exists(self):
+        rows = [l.split("|")[1].strip() for l in read("flow/tools.md").splitlines()
+                if l.startswith("| ") and not l.startswith("| Capability")]
+        done = next(l for l in section(read("ONBOARDING.md"), "1. Check what you can do").splitlines()
+                    if l.startswith("**Done when**"))
+        named = re.search(r'except "([^"]+)"', done).group(1)
+        self.assertIn(named, rows)
+
+    def test_step_six_excepts_every_section_a_later_flow_fills(self):
+        done = next(l for l in section(read("ONBOARDING.md"), "6. Coaching interview").splitlines()
+                    if l.startswith("**Done when**"))
+        for name in ("Accounts", "Job sources", "Interview notes", "Offer"):
+            self.assertIn(f'"{name}"', done)
+        self.assertIn("## Offer", read("profile/brief.example.md"))
+
+    def test_apply_refuses_only_what_tracker_start_refuses(self):
+        """tracker.py start answers `already` for the same slug at any status, and refuses the same
+        Company + Role under another slug until --reapply: a `started` row resumes."""
+        hard = next(l for l in read("flow/apply.md").splitlines() if l.startswith("Hard-fail when:"))
+        self.assertNotIn("other than `started`", hard)
+        self.assertIn("`submitted`, `sent` or `closed`", hard)
+        self.assertIn("already", hard)
+
+    def test_sweep_points_at_the_find_emails_step(self):
+        sweep = section(read("flow/apply.md"), "Sweep")
+        self.assertNotIn("(step 4 above)", sweep)
+        self.assertIn("## 4. Find their emails", read("flow/apply.md"))
+        self.assertIn("§ 4. Find their emails", sweep)
+
+    def test_watchlist_origin_is_step_four(self):
+        self.assertIn("onboarding step 4", section(read("flow/find-jobs.md"), "2. Read the watched and wish-list boards"))
+        watch = read("scripts/watch.py")
+        self.assertNotIn("ONBOARDING.md step 9", watch)
+        self.assertIn("ONBOARDING.md step 4", watch)
+
+    def test_no_mac_only_hash_command(self):
+        for rel in ("flow/send.md", "playbooks/ats.md"):
+            self.assertNotIn("shasum", read(rel))
+        self.assertIn("hashlib", read("flow/send.md"))
+
+    def test_github_token_is_explained(self):
+        eight = section(read("ONBOARDING.md"), "8. Email finding and sending")
+        self.assertIn("GITHUB_TOKEN", eight)
+        for rel in ("scripts/emails.py", "scripts/portfolio.py"):
+            doc = read(rel).split('"""')[1]
+            self.assertIn("GITHUB_TOKEN", doc)
+
+    def test_send_routes_have_one_name(self):
+        self.assertIn("§ Setup A", read("flow/tools.md"))
+        self.assertIn("`flow/send.md` § Setup A", read("flow/tools.md"))
+        for rel in ("flow/apply.md", "ONBOARDING.md"):
+            self.assertNotIn("send path", read(rel))

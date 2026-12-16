@@ -10,7 +10,7 @@ Two sizes. **Quick** (onboarding step 5, or "a few jobs"): wish-list boards plus
 "Targets" (including local-language titles), "Where", "Deal-breakers", "Companies" and "Job sources" in `profile/brief.md`. Read `outreach/passed.md` and `outreach/log.md`: those jobs are already decided.
 
 ## 2. Read the watched and wish-list boards
-First the watchlist, the boards in `profile.json` → `watch` (written at onboarding step 9):
+First the watchlist, the boards in `profile.json` → `watch` (started at onboarding step 4, completed at step 9):
 
 ```
 python3 scripts/watch.py run

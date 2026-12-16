@@ -268,7 +268,7 @@ class Watchlist(Watch):
         code, out, err = self.run_cmd("run")
         self.assertEqual(code, 0, err)
         self.assertTrue(out.startswith("SKIP no watchlist"), out)
-        self.assertIn("ONBOARDING.md step 9", out)
+        self.assertIn("ONBOARDING.md step 4", out)
 
     def test_a_good_watchlist_passes_the_profile_check(self):
         self.profile["watch"]["boards"].append({"board": "workday:acme.wd5/External", "search": "marketing"})

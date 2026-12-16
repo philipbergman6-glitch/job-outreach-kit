@@ -27,7 +27,7 @@ The owner answers the whole round in one reply. A question whose answer depends 
 
 Follow [`flow/tools.md`](flow/tools.md): test each capability, then tell the owner in two or three sentences which parts will be automatic and which they will do by hand.
 
-**Done when** every capability row except "Send mail" has a tested yes or no written in `profile/onboarding.md`, and the owner has heard the result.
+**Done when** every capability row except "Save mail drafts" (session 2 tests it when sending is set up) has a tested yes or no written in `profile/onboarding.md`, and the owner has heard the result.
 
 ## 2. Get the CV
 
@@ -108,7 +108,7 @@ Do not ask these now. Write `ask when needed` in the `brief.md` section each one
 13. **Form answers.** Fill what the CV and session 1 already settle (work authorisation and sponsorship from "Where", the salary floor from "Deal-breakers") without asking; every other value starts as `ask when needed`: the first form that asks for it waits for the owner (the **Handoff** rule in `AGENTS.md`), and their answer is written into `form_answers` for every later form. The values: phone format, address (only if they want it on forms), notice period, salary expectation (a figure, or `ask me`: every form asking for it then waits for them), work authorisation and sponsorship per country, how to answer optional diversity questions.
 14. **Pace.** Until asked: the most emails in one day is 20 (`max_emails_per_day`), and progress is reported after each application. Applications per week and how they want progress reported are asked at the first review ([`flow/review.md`](flow/review.md)) or when they raise it. Check the pace against what the email finders allow (step 8): two people are emailed per application, and each costs up to one lookup per configured finder when the free methods do not settle it first (`emails.py find` stops at the first finder that verifies an address). Ten applications a week can need up to eighty lookups a month per finder. Say what is realistic.
 
-**Done when** every section of `brief.example.md` except "Accounts" (step 7), "Job sources" (step 9) and "Interview notes" (filled by later mock interviews) has a concrete answer in `brief.md`, or `ask when needed` for a section § When first needed fills, the CV edits are made or declined, and the owner has read the whole brief and said it is right. Update `profile.json`: `portfolio`, `current_role_line`, `form_answers`, `max_emails_per_day`, `nudge_attaches_cv` (true: nudges carry the CV too), `cvs`, and `messages` (only keys that differ from `python3 scripts/validate.py --defaults`).
+**Done when** every section of `brief.example.md` except "Accounts" (step 7), "Job sources" (step 9), "Interview notes" (filled by later mock interviews) and "Offer" (filled by `flow/offer.md`) has a concrete answer in `brief.md`, or `ask when needed` for a section § When first needed fills, the CV edits are made or declined, and the owner has read the whole brief and said it is right. Update `profile.json`: `portfolio`, `current_role_line`, `form_answers`, `max_emails_per_day`, `nudge_attaches_cv` (true: nudges carry the CV too), `cvs`, and `messages` (only keys that differ from `python3 scripts/validate.py --defaults`).
 
 ## 7. Accounts and permissions
 

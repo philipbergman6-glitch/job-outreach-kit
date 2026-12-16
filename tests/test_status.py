@@ -304,6 +304,15 @@ class Start(Writer):
         bad[1] = "Acme PMM"
         self.refused("tracker", *bad, why="lowercase")
 
+    def test_a_run_that_stopped_midway_resumes_under_its_slug(self):
+        """flow/apply.md: a started or handoff-pending row resumes; start with its slug writes nothing."""
+        for status in ("started", "handoff-pending"):
+            self.tables(log("Acme", status=status), "| Acme | PMM | No | | | Pending | |\n")
+            before = self.read("log.md")
+            out, _ = self.ok("tracker", *self.ARGS)
+            self.assertIn("already", out)
+            self.assertEqual(self.read("log.md"), before)
+
     def test_the_same_role_again_needs_reapply(self):
         self.tables(log("Acme", status="submitted"), "| Acme | PMM | No | | | Pending | |\n")
         again = ("start", "acme-pmm-2", "--company", "Acme", "--role", "PMM", "--url", "https://acme/jobs/1")

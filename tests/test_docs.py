@@ -623,3 +623,13 @@ class ContinuousIntegration(unittest.TestCase):
             self.assertIn(system, wf)
         self.assertIn("fail-fast: false", wf)
         self.assertIn("contents: read", wf)
+
+
+class CvLayoutLine(unittest.TestCase):
+    """AGENTS.md Layout says what cv.py does now: it prints, headless, at the page's @page size."""
+
+    def test_layout_says_cv_py_prints_headless_at_the_page_size(self):
+        line = next(l for l in section(read("AGENTS.md"), "Layout").splitlines() if l.startswith("- Scripts:"))
+        cv = line.split("`cv.py`")[1].split("`hunter.py`")[0]
+        for word in ("headless", "@page"):
+            self.assertIn(word, cv)

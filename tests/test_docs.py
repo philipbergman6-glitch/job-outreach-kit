@@ -266,9 +266,12 @@ class OwnerSteps(unittest.TestCase):
                     if "**Their LinkedIn profile.**" in l)
         self.assertIn("View Profile", line)
 
-    def test_tools_md_gives_node_install_and_restart_paths(self):
+    def test_node_install_and_restart_have_paths(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in ("LTS", "installer"):
+            self.assertIn(word, setup)
         fast = section(read("flow/tools.md"), "Claude Code fast path")
-        for word in ("LTS", "installer", "desktop app", "new session"):
+        for word in ("desktop app", "new session"):
             self.assertIn(word, fast)
 
 
@@ -599,12 +602,21 @@ class BrowserSetup(unittest.TestCase):
         self.assertIn("@playwright/mcp@latest", server["args"])
         self.assertFalse([a for a in server["args"] if "headless" in a])
 
-    def test_fast_path_installs_node_and_restarts(self):
+    INSTALL = ("`brew --version`", "`brew install node`", "`winget install -e --id OpenJS.NodeJS.LTS`", "`nodejs.org`")
+
+    def test_setup_installs_node_before_the_reopen(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in self.INSTALL + ("`node --version`", "§ Python setup"):
+            self.assertIn(word, setup)
+        self.assertLess(setup.index("`brew install node`"), setup.index("Do not start onboarding"))
+
+    def test_fast_path_verifies_and_falls_back(self):
         fast = section(read("flow/tools.md"), "Claude Code fast path")
-        for word in ("`.mcp.json`", "`node --version`", "`brew --version`", "`brew install node`",
-                     "`winget install -e --id OpenJS.NodeJS.LTS`", "`nodejs.org`", "quits it fully", "approves it",
+        for word in ("`.mcp.json`", "`node --version`", "§ Set up for an AI assistant", "quits it fully", "approves it",
                      "`claude mcp add playwright -- npx @playwright/mcp@latest`", "sign-ins per kit folder"):
             self.assertIn(word, fast)
+        for word in self.INSTALL:
+            self.assertNotIn(word, fast)
 
     def test_python_setup_offers_winget_and_ends_with_the_tests(self):
         tools = read("flow/tools.md")
@@ -665,9 +677,20 @@ class SetupJourney(unittest.TestCase):
         self.assertIn("under **Local**", section(readme, "Start"))
         self.assertNotIn("**Local**", section(readme, "What you need"))
 
-    def test_browser_restart_only_when_not_loaded(self):
-        fast = section(read("flow/tools.md"), "Claude Code fast path")
-        self.assertIn("unless the `playwright` tools are already loaded, Claude Code restarts", fast)
+    def test_the_reopen_is_the_one_restart(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in ("quit the Claude app fully", "new terminal window", "`playwright`"):
+            self.assertIn(word, setup)
+        need = section(read("README.md"), "What you need")
+        self.assertIn("during setup", need)
+        self.assertIn("step 5", next(l for l in section(read("AGENTS.md"), "Start of every session").splitlines()
+                                     if l.startswith("0. ")))
+
+    def test_step_one_verifies_what_setup_installed(self):
+        one = section(read("ONBOARDING.md"), "1. Check what you can do")
+        self.assertIn("setup installed", one)
+        row = next(l for l in read("flow/tools.md").splitlines() if l.startswith("| Drive a browser |"))
+        self.assertIn("Claude Code fast path", row)
 
 
 class CvLayoutLine(unittest.TestCase):

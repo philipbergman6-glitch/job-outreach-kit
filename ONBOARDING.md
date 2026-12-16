@@ -6,7 +6,7 @@ Each step ends on its **Done when**; when it holds, append `Step N done` and the
 
 ## Interview style
 
-Every question to the owner, here and in every flow, comes in **rounds**. A round is one topic: at most five numbered questions, each with your recommended answer (from the CV, earlier answers or your own research), worded so "yes" accepts it:
+Every question to the owner, here and in every flow, comes in **rounds**. A round is one topic: at most five numbered questions, each with your recommended answer (from the CV, earlier answers or research), worded so "yes" accepts it:
 
 ```
 Round 1 of 5: Targets
@@ -24,7 +24,7 @@ The owner answers the whole round in one reply. A question that hangs on another
 
 ## 1. Check what you can do
 
-Test each capability in [`flow/tools.md`](flow/tools.md), then tell the owner in two or three sentences what will be automatic and what they will do by hand.
+Test each capability in [`flow/tools.md`](flow/tools.md) (setup installed Python and Node.js when it ran; a failing row takes its fix there), then tell the owner in two or three sentences what will be automatic and what they will do by hand.
 
 **Done when** every capability row except "Read the owner's mailbox" and "Save mail drafts" (tested in session 2, once step 7 allows `mailbox`) has a tested yes or no in `profile/onboarding.md`, and the owner has heard the result.
 
@@ -88,7 +88,7 @@ Rounds: 1; 2 only on a career change; 3 as one prefilled table of every entry (a
 
 10. **Current role line.** One sentence on what they do now, and what about their employer stays private. Between jobs → empty, and agree how the story covers the gap.
 11. **Off limits.** Facts that stay out of messages (gaps, reasons for leaving, side work, anything under NDA).
-12. **Voice and languages.** Each market's message language, formal or relaxed, phrases they would never write. For style, ask for 2 to 3 messages they wrote recently (a work email, a LinkedIn message, a chat to a colleague), one set per language, rather than a description; paste them into `brief.md` → "Voice" → "Samples" and note sentence length, openings and sign-offs, words they repeat or never use. None to hand → write one short paragraph in two registers and let them pick; one they write on request is the last resort (people write stiffly when tested). More than one language → `languages` (step 8, item 5).
+12. **Voice and languages.** Each market's message language, formal or relaxed, phrases they would never write. For style, ask for 2 to 3 messages they wrote recently (work email, LinkedIn message, chat), one set per language, rather than a description; paste them into `brief.md` → "Voice" → "Samples" and note sentence length, openings and sign-offs, words they repeat or never use. None to hand → write one short paragraph in two registers and let them pick; one they write on request is the last resort (people write stiffly when tested). More than one language → `languages` (step 8, item 5).
 
 ### When first needed
 
@@ -128,7 +128,7 @@ Any yes → they sign in once in the browser window you control, typing the pass
 `.env` holds the optional keys (items 1 to 3) and the Gmail app password that puts the CV in drafts automatically (item 4). Copy `.env.example` to `.env` and open it in a plain text editor (macOS `open -e .env`; Windows `notepad .env`). The owner pastes each value after its `=`, saves (Cmd + S on a Mac, Ctrl + S on Windows) and closes it. Values go into the file, never in chat: one pasted into chat anyway → they delete that key or app password and create a new one. The editor did not open → by hand (file browsers hide the file, its name starts with a dot): Finder, in the kit folder press Cmd + Shift + . (full stop), right-click `.env` → Open With → TextEdit, then Format → Make Plain Text when that item shows; File Explorer, in the kit folder View → Show → Hidden items, right-click `.env` → Open with → Notepad.
 
 1. **Email finding needs no account.** Test: `python3 scripts/emails.py mx <their own work or university domain>`. Port 25 blocked (`emails.py probe`; common on home and cloud networks) → no mail-server check, so API finders matter more. `emails.py github` and `portfolio.py github` read GitHub at 60 requests an hour; a free token raises that to 5,000 (GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token, no permissions needed), in `.env` as `GITHUB_TOKEN=`.
-2. **Optional finders, for more reach.** Recommend one or two with a free tier: Prospeo, Hunter, Apollo (needs a work email to sign up) or Tomba; Anymail Finder and Findymail are paid. Open the sign-up page in the controlled browser; they sign up themselves; find the API key page with them (usually Settings, Account or Dashboard → API) and point at the key, which they copy into `.env`; never read it off the page yourself. `python3 scripts/emails.py providers` shows which are set and what is left. Tell them each lookup sends a contact's name and company domain to that provider.
+2. **Optional finders, for more reach.** Recommend one or two with a free tier: Prospeo, Hunter, Apollo (needs a work email to sign up) or Tomba; Open the sign-up page in the controlled browser; they sign up themselves; find the API key page with them (usually Settings, Account or Dashboard → API) and point at the key, which they copy into `.env`; never read it off the page yourself. `python3 scripts/emails.py providers` shows which are set and what is left. Tell them each lookup sends a contact's name and company domain to that provider.
 3. **Optional semantic search.** An Exa key (free monthly credit) lets `scripts/search.py people` find people by meaning; your own web search does it more slowly. Skip unless they want speed.
 4. **Sending.** [`flow/send.md`](flow/send.md) § Setup. Recommend B, drafts they read and send in their own mailbox: B1 with a Gmail app password, the CV attached by the script (recommended); B2 without one, through a connected mail tool, and they drag the CV in. Offer the script route (A) to an owner who would rather not open their mail for each email: the same app password, a preview page, and the emails leave when they give you its code. Connect Gmail too: it reads replies and bounces. The delivery test is in step 10.
 5. **Second language.** Messages in another language → `languages` in `profile.json`, one entry per language, written in it: `subject`, `greeting`, `closing`, `opener_regex`, `fallback_opener_regex`, `attachment_phrases`, `today_words`, `hook_names` (each hook's name), and `signature_name` when spelled differently. Each application's `messages.md` then says `language: <name>`; `--check-profile` checks the entry.

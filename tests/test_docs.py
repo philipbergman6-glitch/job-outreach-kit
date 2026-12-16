@@ -110,6 +110,11 @@ class KitCv(unittest.TestCase):
         self.assertIn("@page { size: A4;", page)
         self.assertIn("`size: letter` in @page for an owner in the US or Canada", page)
 
+    def test_session_one_tests_printing(self):
+        row = next(l for l in read("flow/tools.md").splitlines() if l.startswith("| Print a PDF |"))
+        for word in ("cv.py pdf playbooks/cv-template.html", "A4", "delete the file", "cv layout: own"):
+            self.assertIn(word, row)
+
     def test_apply_prints_or_hands_off(self):
         tailor = section(read("flow/apply.md"), "0. Preflight")
         for word in ("cv layout: kit", "cv.py pdf outreach/<slug>/cv-<slug>.html outreach/<slug>/cv-<slug>.pdf",
@@ -128,7 +133,7 @@ class KitCv(unittest.TestCase):
         page.pdf() with no options), so no procedure sends a CV through it."""
         docs = ["AGENTS.md", "ONBOARDING.md"] + [str(f.relative_to(REPO)) for f in (REPO / "flow").glob("*.md")]
         for doc in docs:
-            for word in ("cv.py serve",):
+            for word in ("browser_pdf_save", "cv.py serve", "--caps=pdf"):
                 self.assertNotIn(word, read(doc), doc)
 
     def test_cv_help_says_what_sets_the_size(self):
@@ -439,3 +444,28 @@ class FitLoop(unittest.TestCase):
         self.assertIn("`fit.py`", next(l for l in layout.splitlines() if l.startswith("- Scripts:")))
         self.assertIn("`fit-labels.md`", next(l for l in layout.splitlines() if l.startswith("- `outreach/`")))
 
+
+class BrowserSetup(unittest.TestCase):
+    """Claude Code gets the browser from the kit's own .mcp.json: approved once, headed, with
+    Node.js installed by command where the system has one, and claude mcp add only as fallback."""
+
+    def test_mcp_json_runs_playwright_headed(self):
+        server = json.loads(read(".mcp.json"))["mcpServers"]["playwright"]
+        self.assertEqual(server["type"], "stdio")
+        self.assertEqual(server["command"], "npx")
+        self.assertIn("@playwright/mcp@latest", server["args"])
+        self.assertFalse([a for a in server["args"] if "headless" in a])
+
+    def test_fast_path_installs_node_and_restarts(self):
+        fast = section(read("flow/tools.md"), "Claude Code fast path")
+        for word in ("`.mcp.json`", "`node --version`", "`brew --version`", "`brew install node`",
+                     "`winget install -e --id OpenJS.NodeJS.LTS`", "`nodejs.org`", "quits it fully", "approves it",
+                     "`claude mcp add playwright -- npx @playwright/mcp@latest`", "sign-ins per kit folder"):
+            self.assertIn(word, fast)
+
+    def test_python_setup_offers_winget_and_ends_with_the_tests(self):
+        tools = read("flow/tools.md")
+        py = section(tools, "Python setup")
+        self.assertLess(py.index("winget install -e --id Python.Python.3.12"), py.index("python.org/downloads"))
+        self.assertIn("python3 -m unittest discover tests", py.strip().splitlines()[-1])
+        self.assertNotIn("unittest discover", section(tools, "Cloud session"))

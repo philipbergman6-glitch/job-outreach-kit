@@ -53,10 +53,10 @@ class Layer(unittest.TestCase):
         (self.root / "profile" / "profile.json").write_text(json.dumps(self.profile), encoding="utf-8")
 
     def tables(self, logs, replies="", follow=""):
-        out = self.root / "outreach"
-        (out / "log.md").write_text(LOG_HEAD + logs, encoding="utf-8")
-        (out / "replies.md").write_text(REPLY_HEAD + replies, encoding="utf-8")
-        (out / "followups.md").write_text(FOLLOW_HEAD + follow, encoding="utf-8")
+        out = self.root / "outreach"  # bytes: text mode on Windows would write '\r\n'
+        (out / "log.md").write_bytes((LOG_HEAD + logs).encode("utf-8"))
+        (out / "replies.md").write_bytes((REPLY_HEAD + replies).encode("utf-8"))
+        (out / "followups.md").write_bytes((FOLLOW_HEAD + follow).encode("utf-8"))
 
     def mod(self, name):
         return importlib.import_module(name)
@@ -353,12 +353,12 @@ class Sweep(Layer):
         self.begin()
         self.assertTrue(self.done().startswith("DONE"))
         self.assertFalse(self.lock.exists())
-        self.assertEqual(datetime.fromisoformat(self.last.read_text().strip()), self.NOW)
+        self.assertEqual(datetime.fromisoformat(self.last.read_text(encoding="utf-8").strip()), self.NOW)
         later = self.NOW + timedelta(hours=5)
         self.assertIn(f"after:{int(self.NOW.timestamp())}", self.begin(now=later)[0])
 
     def test_a_recent_sweep_is_skipped_unless_forced(self):
-        self.last.write_text((self.NOW - timedelta(hours=1)).isoformat() + "\n")
+        self.last.write_text((self.NOW - timedelta(hours=1)).isoformat() + "\n", encoding="utf-8")
         lines = self.begin()
         self.assertEqual(len(lines), 1)
         self.assertTrue(lines[0].startswith("SKIP last sweep 60 min ago"), lines)
@@ -378,12 +378,12 @@ class Sweep(Layer):
         for text, why in (("yesterday", "sweep-last.txt"), ("2026-11-30T10:00:00", "timezone"),
                           ("2027-01-01T00:00:00+00:00", "future")):
             with self.subTest(text=text):
-                self.last.write_text(text + "\n")
+                self.last.write_text(text + "\n", encoding="utf-8")
                 self.refused("sweep", "begin", why=why)
                 self.assertFalse(self.lock.exists())
 
     def test_a_bare_date_is_local_midnight(self):
-        self.last.write_text("2026-11-20\n")
+        self.last.write_text("2026-11-20\n", encoding="utf-8")
         local_midnight = datetime(2026, 11, 20).astimezone()
         self.assertIn(f"after:{int(local_midnight.timestamp())}", self.begin()[0])
 

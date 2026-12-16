@@ -316,6 +316,12 @@ class ListAndMigrate(Sandbox):
         for open_field in (launch["shareable"], launch["fits"][0], side["own_part"], side["proof"]):
             self.assertRegex(open_field, r"^<.+>$", "what the brief does not say stays a placeholder")
 
+    def test_migrate_reads_a_brief_saved_with_windows_line_ends(self):
+        self.old_profile(("Launch Playbook",))
+        (self.root / "profile" / "brief.md").write_bytes(self.OLD_BRIEF.replace("\n", "\r\n").encode("utf-8"))
+        launch = json.loads(self.ok("portfolio", "migrate"))["portfolio"][0]
+        self.assertEqual(launch["own_part"], "built and ran it for six releases.")
+
     def test_migrated_entries_load_once_filled_in(self):
         self.old_profile()
         text = self.ok("portfolio", "migrate")

@@ -139,7 +139,7 @@ class KitCv(unittest.TestCase):
     def test_cv_help_says_what_sets_the_size(self):
         import subprocess, sys
         r = subprocess.run([sys.executable, str(REPO / "scripts" / "cv.py"), "--help"],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         for word in ("@page", "size: A4", "size: letter", "Chrome", "Edge", "Chromium"):
             self.assertIn(word, r.stdout)
@@ -610,3 +610,16 @@ class BrowserSetup(unittest.TestCase):
         self.assertLess(py.index("winget install -e --id Python.Python.3.12"), py.index("python.org/downloads"))
         self.assertIn("python3 -m unittest discover tests", py.strip().splitlines()[-1])
         self.assertNotIn("unittest discover", section(tools, "Cloud session"))
+
+
+class ContinuousIntegration(unittest.TestCase):
+    """CI runs the tests on Windows, macOS and Linux at the oldest Python the README promises."""
+
+    def test_the_oldest_promised_python_runs_on_all_three_systems(self):
+        oldest = re.search(r"Python (\d+\.\d+) or newer", read("README.md")).group(1)
+        wf = read(".github/workflows/tests.yml")
+        self.assertRegex(wf, rf'python: \["{re.escape(oldest)}"')
+        for system in ("ubuntu-", "macos-", "windows-"):
+            self.assertIn(system, wf)
+        self.assertIn("fail-fast: false", wf)
+        self.assertIn("contents: read", wf)

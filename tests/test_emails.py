@@ -1,10 +1,13 @@
 """Tests for scripts/emails.py. No network: every outside call is replaced by a fake."""
 import contextlib
 import io
+import os
 import smtplib
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import emails  # noqa: E402
@@ -208,6 +211,17 @@ class Nslookup(unittest.TestCase):
         self.assertEqual(emails.parse_nslookup("*** Can't find acme.com: No answer", "MX"),
                          {"Status": 0, "Answer": []})
         self.assertIsNone(emails.parse_nslookup(";; connection timed out; no servers could be reached", "MX"))
+
+    @unittest.skipIf(os.name == "nt", "the stand-in nslookup is a POSIX script")
+    def test_bytes_outside_the_encoding_still_parse(self):
+        """A localized nslookup (Hebrew Windows prints code page 862) must not crash the decode."""
+        with tempfile.TemporaryDirectory() as d:
+            fake = Path(d) / "nslookup"
+            fake.write_bytes(f"#!{sys.executable}\nimport sys\nsys.stdout.buffer.write("
+                             f"b'\\x8e\\x9e\\xff\\n' + {self.WIN_MX.encode()!r})\n".encode("utf-8"))
+            fake.chmod(0o755)
+            with mock.patch.dict(os.environ, {"PATH": d + os.pathsep + os.environ["PATH"]}):
+                self.assertEqual(REAL_SYSDNS("acme.com", "MX")["Answer"], [{"data": "5 aspmx.l.google.com"}])
 
 
 class CertificateTrouble(Restore):

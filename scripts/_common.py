@@ -38,12 +38,17 @@ def run(main):
             f"Rerun with KIT_DEBUG=1 for details")
 
 
-def read_text(path, export=False):
-    """A text file's contents. UTF-8 (with or without a byte-order mark) always; UTF-16 when it
-    starts with its byte-order mark. export=True, for a file another program saved (a CSV out of
-    Excel or LinkedIn): Windows-1252 as a last resort. Anything else hard-fails, naming the file
-    and how to save it again as UTF-8."""
-    p = Path(path)
+def read_text(path, export=False, keep_newlines=False):
+    """A text file's contents, line ends as '\n' (Windows saves '\r\n', which a '$' in a pattern
+    does not match) unless keep_newlines. UTF-8 (with or without a byte-order mark) always; UTF-16
+    when it starts with its byte-order mark. export=True, for a file another program saved (a CSV
+    out of Excel or LinkedIn): Windows-1252 as a last resort. Anything else hard-fails, naming the
+    file and how to save it again as UTF-8."""
+    text = _decode(Path(path), export)
+    return text if keep_newlines else text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _decode(p, export):
     data, where = p.read_bytes(), ""
     if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
         try:

@@ -80,7 +80,7 @@ def print_pdf(page, out, browser, size):
         try:
             r = subprocess.run([browser, "--headless=new", "--no-pdf-header-footer", f"--user-data-dir={profile}",
                                 "--no-first-run", f"--print-to-pdf={tmp}", page.as_uri()],
-                               capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+                               capture_output=True, encoding="utf-8", errors="replace", timeout=120, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
             die(f"{Path(browser).name} took over two minutes to print {page.name}; {out.name} is unchanged")
         except OSError as e:

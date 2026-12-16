@@ -478,8 +478,10 @@ class DocsMatchTheirTargets(unittest.TestCase):
                 if l.startswith("| ") and not l.startswith("| Capability")]
         done = next(l for l in section(read("ONBOARDING.md"), "1. Check what you can do").splitlines()
                     if l.startswith("**Done when**"))
-        named = re.search(r'except "([^"]+)"', done).group(1)
-        self.assertIn(named, rows)
+        named = re.findall(r'"([^"]+)"', done.split("except", 1)[1].split("has a tested")[0])
+        self.assertEqual(sorted(named), ["Read the owner's mailbox", "Save mail drafts"])
+        for name in named:
+            self.assertIn(name, rows)
 
     def test_step_six_excepts_every_section_a_later_flow_fills(self):
         done = next(l for l in section(read("ONBOARDING.md"), "6. Coaching interview").splitlines()
@@ -623,6 +625,29 @@ class ContinuousIntegration(unittest.TestCase):
             self.assertIn(system, wf)
         self.assertIn("fail-fast: false", wf)
         self.assertIn("contents: read", wf)
+
+
+class MailboxTestsWaitForPermission(unittest.TestCase):
+    """A mailbox action needs `mailbox` allowed and recorded first (AGENTS.md Accounts), which step 7
+    asks; so session 1 skips the two mailbox rows and step 7 runs them."""
+    ROWS = ("Read the owner's mailbox", "Save mail drafts")
+
+    def test_tools_md_defers_the_mailbox_rows(self):
+        intro = read("flow/tools.md").split("| Capability")[0]
+        for word in self.ROWS + ("session 2", "step 7", "accounts.py record <mail site> mailbox"):
+            self.assertIn(word, intro)
+
+    def test_step_seven_runs_both_rows(self):
+        seven = section(read("ONBOARDING.md"), "7. Accounts and permissions")
+        for word in self.ROWS + ("flow/tools.md",):
+            self.assertIn(word, seven)
+
+
+class OnboardingIsShortAndConsistent(unittest.TestCase):
+    """The assistant reads a short ONBOARDING.md."""
+
+    def test_onboarding_stays_short(self):
+        self.assertLessEqual(len(read("ONBOARDING.md").split()), 3800)
 
 
 class CvLayoutLine(unittest.TestCase):

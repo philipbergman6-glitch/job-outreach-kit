@@ -1,6 +1,6 @@
 # Capabilities
 
-Test each row by doing it, then record the results in `profile/onboarding.md` (create it) under a "Capabilities" heading.
+Test each row by doing it, then record the results in `profile/onboarding.md` (create it) under a "Capabilities" heading. "Read the owner's mailbox" and "Save mail drafts" wait for session 2: once step 7 of [`ONBOARDING.md`](../ONBOARDING.md) allows `mailbox`, test each after `python3 scripts/accounts.py record <mail site> mailbox "capability test"`.
 
 | Capability | Used for | Test | When absent |
 |---|---|---|---|

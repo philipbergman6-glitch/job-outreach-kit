@@ -147,40 +147,134 @@ class NetworkCsv(Sandbox):
                      why=("dir.csv",))
 
 
-class FakeChild:
-    """A page server child that died before printing its URL."""
-    def __init__(self, *a, **k):
-        self.stdout = io.StringIO("Traceback (most recent call last):\n")
+A4 = b"/MediaBox [0 0 594.95996 841.91998]"  # what Chrome writes for @page { size: A4 }
+LETTER = b"/MediaBox [0 0 612 792]"
 
 
-class CvFailures(Sandbox):
-    def page(self, text="<!doctype html><title>CV</title><p>CV</p>", name="cv.html"):
+def a_pdf(*boxes):
+    pages = b"".join(b"%d 0 obj << /Type /Page " % (i + 3) + box + b" >> endobj\n" for i, box in enumerate(boxes))
+    return b"%PDF-1.4\n2 0 obj << /Type /Pages /Count " + str(len(boxes)).encode() + b" >> endobj\n" + pages + b"%%EOF\n"
+
+
+class FakeBrowser:
+    """Stands in for headless Chrome: records its command line, writes the PDF it is given."""
+    def __init__(self, pdf=None, code=0, stderr=""):
+        self.pdf, self.code, self.stderr, self.argv = pdf, code, stderr, None
+
+    def __call__(self, argv, **k):
+        self.argv = argv
+        if self.pdf is not None:
+            out = next(a for a in argv if a.startswith("--print-to-pdf=")).split("=", 1)[1]
+            Path(out).write_bytes(self.pdf)
+        return subprocess.CompletedProcess(argv, self.code, "", self.stderr)
+
+
+class CvPdf(Sandbox):
+    """cv.py pdf prints the kit's CV page through a headless Chromium browser at the paper size
+    the page's own @page rule names, and keeps the PDF only when its pages are that size."""
+    def setUp(self):
+        super().setUp()
+        self.browser = self.root / "Google Chrome"
+        self.browser.write_text("", encoding="utf-8")
+        self.out = self.root / "outreach" / "cv-acme.pdf"
+
+    def page(self, size="A4", text=None, name="cv-acme.html"):
         p = self.root / "outreach" / name
-        p.write_text(text, encoding="utf-8")
+        p.write_text(text if text is not None else
+                     "<!doctype html><style>@page { size: %s; margin: 18mm; }</style><p>Dana Levi</p>" % size,
+                     encoding="utf-8")
         return p
 
-    def test_an_empty_page_or_a_folder_is_refused(self):
-        self.refused("cv", "serve", str(self.page(text="")), why=("empty",))
-        (self.root / "outreach" / "folder.html").mkdir()
-        self.refused("cv", "serve", str(self.root / "outreach" / "folder.html"), why=("folder.html",))
-
-    def test_negative_seconds_and_a_day_or_more_are_refused(self):
-        for secs in ("-5", "86400"):
-            self.refused("cv", "serve", str(self.page()), "--seconds", secs, why=("seconds",))
-
-    def test_a_server_that_does_not_start_is_one_hard_fail_line(self):
+    def pdf(self, fake, *argv):
         import cv
-        with mock.patch.object(cv.subprocess, "Popen", FakeChild):
-            err = self.refused("cv", "serve", str(self.page()), why=("did not start",))
+        with mock.patch.object(cv.subprocess, "run", fake):
+            return self.run_cmd("cv", "pdf", *argv)
+
+    def test_prints_the_page_at_its_own_size(self):
+        for size, box, name in (("A4", A4, "A4"), ("letter", LETTER, "Letter")):
+            fake = FakeBrowser(a_pdf(box))
+            code, out, err = self.pdf(fake, str(self.page(size)), str(self.out), "--browser", str(self.browser))
+            self.assertEqual(code, 0, err)
+            self.assertIn(f"1 page, {name}", out)
+            self.assertEqual(self.out.read_bytes(), a_pdf(box))
+            self.assertIn("--headless=new", fake.argv)
+            self.assertIn("--no-pdf-header-footer", fake.argv)
+            self.assertIn(self.page(size).as_uri(), fake.argv)
+            profile = next(a for a in fake.argv if a.startswith("--user-data-dir="))
+            self.assertFalse(Path(profile.split("=", 1)[1]).exists(), "the throwaway browser profile is removed")
+
+    def refused_pdf(self, fake, *argv, why=()):
+        import cv
+        with mock.patch.object(cv.subprocess, "run", fake):
+            return self.refused("cv", "pdf", *argv, why=why)
+
+    def test_a_pdf_of_the_wrong_size_is_refused_and_the_old_one_kept(self):
+        self.out.write_bytes(b"the PDF from last time")
+        self.refused_pdf(FakeBrowser(a_pdf(A4, LETTER)), str(self.page("A4")), str(self.out),
+                         "--browser", str(self.browser), why=("asks for A4", "612 x 792", "unchanged"))
+        self.assertEqual(self.out.read_bytes(), b"the PDF from last time")
+        self.assertEqual(sorted(f.name for f in self.out.parent.iterdir() if f.is_file()),
+                         ["cv-acme.html", "cv-acme.pdf"], "no half-printed file is left behind")
+
+    def test_a_page_that_names_no_a4_or_letter_size_is_refused(self):
+        for text in ("<p>no rule</p>", "<style>@page { margin: 18mm; }</style>", "<style>@page { size: A5; }</style>",
+                     "<style>@page { size: letter landscape; }</style>"):
+            fake = FakeBrowser(a_pdf(A4))
+            self.refused_pdf(fake, str(self.page(text=text)), str(self.out), "--browser", str(self.browser),
+                             why=("size: A4", "size: letter"))
+            self.assertIsNone(fake.argv, "nothing is printed")
+        self.ok_pdf("<style>@page{size:a4 portrait;margin:0}</style>", A4)
+
+    def ok_pdf(self, text, box):
+        import cv
+        with mock.patch.object(cv.subprocess, "run", FakeBrowser(a_pdf(box))):
+            code, out, err = self.run_cmd("cv", "pdf", str(self.page(text=text)), str(self.out),
+                                          "--browser", str(self.browser))
+        self.assertEqual(code, 0, err)
+        return out
+
+    def test_two_pages_are_counted(self):
+        self.assertIn("2 pages, Letter (612 x 792 pt)", self.ok_pdf("<style>@page { size: letter }</style>",
+                                                                    LETTER + b" /Type /Page " + LETTER))
+
+    def test_bad_paths_are_refused(self):
+        page = str(self.page())
+        self.refused("cv", "pdf", str(self.root / "outreach" / "nope.html"), str(self.out), why=("nope.html",))
+        self.refused("cv", "pdf", str(self.page(text="", name="empty.html")), str(self.out), why=("empty",))
+        self.refused("cv", "pdf", str(self.root / "outreach" / "messages.md"), str(self.out), why=(".html",))
+        self.refused("cv", "pdf", page, str(self.root / "outreach" / "cv.docx"), why=(".pdf",))
+        self.refused("cv", "pdf", page, str(self.root / "nowhere" / "cv.pdf"), why=("nowhere",))
+        self.refused("cv", "pdf", page, str(self.out), "--browser", str(self.root / "Chrome"), why=("no such program",))
+
+    def test_no_browser_found_says_what_to_install(self):
+        import cv
+        with mock.patch.object(cv, "browsers", lambda: [str(self.root / "missing")]):
+            self.refused("cv", "pdf", str(self.page()), str(self.out), why=("Google Chrome", "--browser"))
+
+    def test_a_browser_that_prints_nothing_is_one_hard_fail_line(self):
+        err = self.refused_pdf(FakeBrowser(None, code=1, stderr="[ERROR] cannot open display"),
+                               str(self.page()), str(self.out), "--browser", str(self.browser),
+                               why=("printed no PDF", "cannot open display"))
         self.assertNotIn("Traceback", err)
+        self.assertFalse(self.out.exists())
 
-    def test_a_server_that_cannot_be_launched_says_so(self):
+        def stuck(*a, **k):
+            raise subprocess.TimeoutExpired(a[0], 120)
+        self.refused_pdf(stuck, str(self.page()), str(self.out), "--browser", str(self.browser), why=("two minutes",))
+
+    def test_a_real_browser_prints_a4_and_letter(self):
+        """Live: needs Chrome, Edge or Chromium on this computer; skipped without one."""
         import cv
+        if not any(Path(b).is_file() for b in cv.browsers()):
+            self.skipTest("no Chrome, Edge or Chromium here")
+        template = (REPO / "playbooks" / "cv-template.html").read_text(encoding="utf-8")
+        for size, want in (("A4", "A4 (594.96 x 841.92 pt)"), ("letter", "Letter (612 x 792 pt)")):
+            page = self.page(text=template.replace("size: A4;", f"size: {size};"))
+            code, out, err = self.run_cmd("cv", "pdf", str(page), str(self.out))
+            self.assertEqual(code, 0, err)
+            self.assertIn(f"1 page, {want}", out)
+            self.assertTrue(self.out.read_bytes().startswith(b"%PDF"))
 
-        def cannot(*a, **k):
-            raise OSError("Permission denied")
-        with mock.patch.object(cv.subprocess, "Popen", cannot):
-            self.refused("cv", "serve", str(self.page()), why=("page server", "Permission denied"))
 
 class FakeReply(io.BytesIO):
     def __enter__(self):

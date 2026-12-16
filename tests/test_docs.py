@@ -430,6 +430,7 @@ class Bootstrap(unittest.TestCase):
         first = next(l for l in start.splitlines() if l.strip())
         self.assertIn(self.REPO_URL, first)
         self.assertIn(self.HEADING, first)
+        self.assertIn("on my computer", first)
         self.assertIn("Download ZIP", start)
 
     def test_setup_section_gets_the_kit_without_overwriting(self):
@@ -439,9 +440,16 @@ class Bootstrap(unittest.TestCase):
                      "AGENTS.md", ".claude/settings.json", "§ Updating"):
             self.assertIn(word, setup)
 
+    def test_a_synced_documents_folder_sends_the_kit_home(self):
+        setup = section(read("README.md"), self.HEADING)
+        for word in ("xattr -p com.apple.icloud.desktop ~/Documents", "com~apple~CloudDocs/Documents",
+                     "contains `OneDrive`", "$HOME", "Cmd + Shift + H", "%USERPROFILE%"):
+            self.assertIn(word, setup)
+        self.assertIn("iCloud Drive, OneDrive", section(read("README.md"), "Your data"))
+
     def test_setup_section_has_the_owner_reopen_the_session_in_the_kit(self):
         setup = section(read("README.md"), self.HEADING)
-        for word in ("Code", "folder button", "**continue**", "cd ~/Documents/job-outreach-kit", "claude",
+        for word in ("Code", "folder button", "**continue**", 'cd "<Base>/job-outreach-kit"', "claude",
                      "Do not start onboarding"):
             self.assertIn(word, setup)
 

@@ -32,9 +32,9 @@ People changing careers, or applying in two languages, should expect the second 
 
 ## Start
 
-Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up https://github.com/philipbergman6-glitch/job-outreach-kit in my Documents folder: follow "Set up for an AI assistant" in its README.** It puts the kit in Documents as `job-outreach-kit`, then asks you to open it again in that folder and type **continue**; onboarding starts there.
+Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up https://github.com/philipbergman6-glitch/job-outreach-kit on my computer: follow "Set up for an AI assistant" in its README.** It puts the kit in a folder named `job-outreach-kit` in your Documents (in your home folder when Documents syncs to iCloud or OneDrive), tells you where, and asks you to open it again in that folder and type **continue**; onboarding starts there.
 
-By hand instead: click the green **Code** button on this page, then **Download ZIP**, unzip it into Documents, open the folder in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
+By hand instead: click the green **Code** button on this page, then **Download ZIP**, unzip it into Documents (or your home folder, if Documents syncs to the cloud), open the folder in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
 
 ### Other assistants
 
@@ -60,7 +60,7 @@ The kit is new and changes often. To move to a newer version without losing anyt
 
 ## Your data
 
-Your CV, your answers, the contacts found and the application history are **stored** only in this folder on your computer (`profile/` and `outreach/`). Both are excluded from git, so they are not uploaded if you push this folder to GitHub. Keys and your Gmail app password live in a file called `.env`, also excluded. The app password opens your whole mailbox, so it belongs only on your own computer: delete it at `myaccount.google.com/apppasswords` and it stops working at once.
+Your CV, your answers, the contacts found and the application history are **stored** only in this folder on your computer (`profile/` and `outreach/`). Keep the folder out of iCloud Drive, OneDrive or Dropbox, which would upload them. Both are excluded from git, so they are not uploaded if you push this folder to GitHub. Keys and your Gmail app password live in a file called `.env`, also excluded. The app password opens your whole mailbox, so it belongs only on your own computer: delete it at `myaccount.google.com/apppasswords` and it stops working at once.
 
 What leaves your computer while it works: your AI assistant's provider sees whatever the assistant reads (your CV, your answers, the emails it drafts, any mailbox searches you let it run); an email-finder or search service you add receives the names and company domains it is asked about; a company's mail server is asked whether an address exists (no email is sent); job sites receive your application. Nothing is emailed to anyone until you approve it.
 
@@ -83,14 +83,19 @@ What leaves your computer while it works: your AI assistant's provider sees what
 For the assistant the owner pasted the sentence to. Run each command yourself; tell the owner in plain words what happened.
 
 1. `echo "cloud=$CLAUDE_CODE_REMOTE"` prints `cloud=true` → you are not on the owner's computer: stop, and tell them to start a new session in the Claude app's **Code** tab with their own computer chosen under **Local**, and paste the sentence there.
-2. `<Documents>` is `~/Documents` (Windows: PowerShell `[Environment]::GetFolderPath('MyDocuments')`). `<Documents>/job-outreach-kit` holding `AGENTS.md` → it is the owner's kit: use it (a newer version wanted → § Updating) and go to step 4. That folder without `AGENTS.md`, or a `<Documents>/job-outreach-kit-main` → stop and ask the owner. You never overwrite or move a folder of theirs.
-3. `git --version` works → `git clone https://github.com/philipbergman6-glitch/job-outreach-kit "<Documents>/job-outreach-kit"`. Else download the ZIP; it unpacks to `job-outreach-kit-main`, renamed here:
-   - macOS, Linux: `cd ~/Documents && curl -fL -o job-outreach-kit.zip https://github.com/philipbergman6-glitch/job-outreach-kit/archive/refs/heads/main.zip && unzip -q job-outreach-kit.zip && mv job-outreach-kit-main job-outreach-kit && rm job-outreach-kit.zip`
-   - Windows PowerShell: `$d = [Environment]::GetFolderPath('MyDocuments'); Invoke-WebRequest -UseBasicParsing -Uri https://github.com/philipbergman6-glitch/job-outreach-kit/archive/refs/heads/main.zip -OutFile "$d\job-outreach-kit.zip"; Expand-Archive "$d\job-outreach-kit.zip" -DestinationPath $d; Rename-Item "$d\job-outreach-kit-main" job-outreach-kit; Remove-Item "$d\job-outreach-kit.zip"`
+2. Pick `<Base>`, the folder the kit goes in, and write it below as a full path (`~` does not expand inside quotes): Documents, unless it syncs to the cloud (which would upload the owner's CV and mail password); then the home folder.
+   - macOS: `~/Documents`. Synced when `xattr -p com.apple.icloud.desktop ~/Documents` prints a value or `~/Library/Mobile Documents/com~apple~CloudDocs/Documents` exists → `~`.
+   - Windows: PowerShell `[Environment]::GetFolderPath('MyDocuments')`. The path contains `OneDrive` → `$HOME` (`%USERPROFILE%`).
+   - Linux: `~/Documents` if it exists, else `~`.
 
-   Then `AGENTS.md` and `.claude/settings.json` must be inside `<Documents>/job-outreach-kit`; a failed command or a missing file → stop and tell the owner which.
-4. Do not start onboarding in this session: the kit's safeguards load only in a session started in its folder (in Claude Code, `.claude/settings.json` blocks the Gmail connector's send, reply and forward, and reading `.env`). Tell the owner, in their language, with the real path when Documents is elsewhere:
-   > The kit is in your Documents folder, named **job-outreach-kit**. Please open me again in that folder:
-   > - **Claude app:** in the **Code** tab, start a new session, click the folder button under the message box, choose **job-outreach-kit** in Documents, and type **continue**.
-   > - **Terminal:** type `/exit`, then `cd ~/Documents/job-outreach-kit` and `claude`, and type **continue**.
-   > - **Codex, Cursor, Gemini CLI, Grok Build:** open the **job-outreach-kit** folder (in a terminal: `cd ~/Documents/job-outreach-kit`, then start the assistant again) and type **Read AGENTS.md and start my onboarding.**
+   `<Base>/job-outreach-kit` holding `AGENTS.md` → it is the owner's kit: use it (a newer version wanted → § Updating) and go to step 4. That folder without `AGENTS.md`, or a `<Base>/job-outreach-kit-main` → stop and ask the owner. You never overwrite or move a folder of theirs.
+3. `git --version` works → `git clone https://github.com/philipbergman6-glitch/job-outreach-kit "<Base>/job-outreach-kit"`. Else download the ZIP; it unpacks to `job-outreach-kit-main`, renamed here:
+   - macOS, Linux: `cd "<Base>" && curl -fL -o job-outreach-kit.zip https://github.com/philipbergman6-glitch/job-outreach-kit/archive/refs/heads/main.zip && unzip -q job-outreach-kit.zip && mv job-outreach-kit-main job-outreach-kit && rm job-outreach-kit.zip`
+   - Windows PowerShell: `cd "<Base>"; Invoke-WebRequest -UseBasicParsing -Uri https://github.com/philipbergman6-glitch/job-outreach-kit/archive/refs/heads/main.zip -OutFile job-outreach-kit.zip; Expand-Archive job-outreach-kit.zip -DestinationPath .; Rename-Item job-outreach-kit-main job-outreach-kit; Remove-Item job-outreach-kit.zip`
+
+   Then `AGENTS.md` and `.claude/settings.json` must be inside `<Base>/job-outreach-kit`; a failed command or a missing file → stop and tell the owner which.
+4. Do not start onboarding in this session: the kit's safeguards load only in a session started in its folder (in Claude Code, `.claude/settings.json` blocks the Gmail connector's send, reply and forward, and reading `.env`). Tell the owner, in their language, with the real `<Base>`:
+   > The kit is in **<Base>/job-outreach-kit**. Please open me again in that folder (it is in your home folder? In the folder window, press Cmd + Shift + H on a Mac, or type `%USERPROFILE%` in the address bar on Windows):
+   > - **Claude app:** in the **Code** tab, start a new session, click the folder button under the message box, choose **job-outreach-kit**, and type **continue**.
+   > - **Terminal:** type `/exit`, then `cd "<Base>/job-outreach-kit"` and `claude`, and type **continue**.
+   > - **Codex, Cursor, Gemini CLI, Grok Build:** open the **job-outreach-kit** folder (in a terminal: `cd` there, then start the assistant again) and type **Read AGENTS.md and start my onboarding.**

@@ -142,7 +142,7 @@ Email finding needs no keys. `.env` holds the optional keys (1 to 3) and the Gma
 5. **Second language.** Messages in another language → add `languages` to `profile.json`, one entry per language with `subject`, `greeting`, `closing`, `opener_regex`, `fallback_opener_regex`, `attachment_phrases` and `today_words` in that language, `signature_name` when the name is spelled differently, and `hook_names` (each hook's name in that language). Each application's `messages.md` then says `language: <name>`; `--check-profile` checks the entry.
 6. `python3 scripts/tracker.py init`. Ask whether anyone, or any company, must never be written to (a current manager, a former employer); add each to `outreach/do-not-contact.md`.
 
-**Done when** `emails.py mx` answered, the send path (A, B or C) is written in `profile/onboarding.md`, the four tracker files exist, and `--check-profile` passes.
+**Done when** `emails.py mx` answered, the send route (A, B1, B2 or C) is written in `profile/onboarding.md`, the four tracker files exist, and `--check-profile` passes.
 
 ## 9. Pick the job sources
 

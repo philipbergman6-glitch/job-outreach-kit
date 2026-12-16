@@ -32,16 +32,16 @@ People changing careers, or applying in two languages, should expect the second 
 
 ## Start
 
-1. On this page click the green **Code** button, then **Download ZIP**. Unzip it and put the folder somewhere you will find it again, such as Documents.
-2. Open that folder in your AI assistant (in most apps: "Open folder" or "Open project").
-3. Type: **Read AGENTS.md and start my onboarding.**
+Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up https://github.com/philipbergman6-glitch/job-outreach-kit in my Documents folder: follow "Set up for an AI assistant" in its README.** It puts the kit in Documents as `job-outreach-kit`, then asks you to open it again in that folder and type **continue**; onboarding starts there.
+
+By hand instead: click the green **Code** button on this page, then **Download ZIP**, unzip it into Documents, open the folder in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
 
 ### Other assistants
 
 Every assistant below reads the same instructions (`AGENTS.md`); the kit behaves the same in each.
 
-- **Codex, Cursor, Gemini CLI:** open the folder and type the sentence in step 3.
-- **Grok Build** (xAI's terminal agent, `grok`): open a terminal in the folder, run `grok`, type the sentence in step 3. It reads `AGENTS.md` by itself. Use a current version: builds from before 13 July 2026 uploaded whole project folders to xAI. Your personal files and `.env` (where the app password lives) are excluded from git, which keeps them out of such an upload.
+- **Codex, Cursor, Gemini CLI:** paste the sentence above, as in Claude Code.
+- **Grok Build** (xAI's terminal agent, `grok`): open a terminal, run `grok`, paste the sentence above. It reads `AGENTS.md` by itself. Use a current version: builds from before 13 July 2026 uploaded whole project folders to xAI. Your personal files and `.env` (where the app password lives) are excluded from git, which keeps them out of such an upload.
 - **Grok Bot** (xAI's bots with their own cloud computer): the kit runs on the bot's computer, not yours, and your files stay there between chats. Send your bot this once, then save it as a skill:
   > Clone https://github.com/philipbergman6-glitch/job-outreach-kit into a folder named job-outreach-kit on your computer. From now on, for anything about my job search, work inside that folder and follow its AGENTS.md exactly. Start my onboarding.
 
@@ -77,3 +77,20 @@ What leaves your computer while it works: your AI assistant's provider sees what
 `AGENTS.md` is the entry point your assistant reads. `ONBOARDING.md` is the two-session setup. `flow/` holds the procedures, `playbooks/` what is known about each application site and job source, `scripts/` small Python tools (standard library only, no installs), `tests/` their tests (`python3 -m unittest discover tests`), `examples/` a fictional person's profile and messages.
 
 `scripts/data/employers.tsv`, the list that turns a company name into its job board, comes from the career-ops employer registry under CC BY 4.0; credits are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Everything else is under the MIT License, in [`LICENSE`](LICENSE).
+
+## Set up for an AI assistant
+
+For the assistant the owner pasted the sentence to. Run each command yourself; tell the owner in plain words what happened.
+
+1. `echo "cloud=$CLAUDE_CODE_REMOTE"` prints `cloud=true` → you are not on the owner's computer: stop, and tell them to start a new session in the Claude app's **Code** tab with their own computer chosen under **Local**, and paste the sentence there.
+2. `<Documents>` is `~/Documents` (Windows: PowerShell `[Environment]::GetFolderPath('MyDocuments')`). `<Documents>/job-outreach-kit` holding `AGENTS.md` → it is the owner's kit: use it (a newer version wanted → § Updating) and go to step 4. That folder without `AGENTS.md`, or a `<Documents>/job-outreach-kit-main` → stop and ask the owner. You never overwrite or move a folder of theirs.
+3. `git --version` works → `git clone https://github.com/philipbergman6-glitch/job-outreach-kit "<Documents>/job-outreach-kit"`. Else download the ZIP; it unpacks to `job-outreach-kit-main`, renamed here:
+   - macOS, Linux: `cd ~/Documents && curl -fL -o job-outreach-kit.zip https://github.com/philipbergman6-glitch/job-outreach-kit/archive/refs/heads/main.zip && unzip -q job-outreach-kit.zip && mv job-outreach-kit-main job-outreach-kit && rm job-outreach-kit.zip`
+   - Windows PowerShell: `$d = [Environment]::GetFolderPath('MyDocuments'); Invoke-WebRequest -UseBasicParsing -Uri https://github.com/philipbergman6-glitch/job-outreach-kit/archive/refs/heads/main.zip -OutFile "$d\job-outreach-kit.zip"; Expand-Archive "$d\job-outreach-kit.zip" -DestinationPath $d; Rename-Item "$d\job-outreach-kit-main" job-outreach-kit; Remove-Item "$d\job-outreach-kit.zip"`
+
+   Then `AGENTS.md` and `.claude/settings.json` must be inside `<Documents>/job-outreach-kit`; a failed command or a missing file → stop and tell the owner which.
+4. Do not start onboarding in this session: the kit's safeguards load only in a session started in its folder (in Claude Code, `.claude/settings.json` blocks the Gmail connector's send, reply and forward, and reading `.env`). Tell the owner, in their language, with the real path when Documents is elsewhere:
+   > The kit is in your Documents folder, named **job-outreach-kit**. Please open me again in that folder:
+   > - **Claude app:** in the **Code** tab, start a new session, click the folder button under the message box, choose **job-outreach-kit** in Documents, and type **continue**.
+   > - **Terminal:** type `/exit`, then `cd ~/Documents/job-outreach-kit` and `claude`, and type **continue**.
+   > - **Codex, Cursor, Gemini CLI, Grok Build:** open the **job-outreach-kit** folder (in a terminal: `cd ~/Documents/job-outreach-kit`, then start the assistant again) and type **Read AGENTS.md and start my onboarding.**

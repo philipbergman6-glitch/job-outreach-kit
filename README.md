@@ -14,7 +14,7 @@ A folder you hand to your AI assistant. It then works as your job-search partner
 
 ## What you need
 
-- An AI assistant that can work with files on your computer and run commands. Recommended: **Claude Code** (in the Claude desktop app or the terminal; it needs a paid Claude plan). In the desktop app, pick your own computer under **Local** in the environment selector, not a cloud environment: the kit needs your files, your browser and the open internet. Codex, Cursor, Gemini CLI and Grok also work (see **Other assistants** below). A chat-only app can do the interview and the writing; you would then submit and send by hand.
+- An AI assistant that can work with files on your computer and run commands. Recommended: **Claude Code** (in the Claude desktop app or the terminal; it needs a paid Claude plan). Codex, Cursor, Gemini CLI and Grok also work (see **Other assistants** below). A chat-only app can do the interview and the writing; you would then submit and send by hand.
 - Your CV, ideally as a PDF. A Word or Google Docs file is fine: your assistant shows you how to save it as a PDF.
 - A Gmail account to send from. Your assistant puts each email in your Drafts folder, your CV already attached, and you press Send. For that it needs a Gmail app password, created once in about three minutes (your assistant walks you through it); it stays in a file on your computer. Without one, connect Gmail to your assistant (in Claude: Settings → Connectors → Gmail): the drafts still appear, and you drag your CV into each before sending. Connecting Gmail also lets your assistant spot replies.
 - Python 3.9 or newer, and Node.js for the browser that fills in application forms. Your assistant checks both, walks you through installing what is missing, and adds the browser tool itself; in Claude Code you then restart it once (it tells you how).
@@ -24,8 +24,8 @@ A folder you hand to your AI assistant. It then works as your job-search partner
 ## How long it takes
 
 - **First session, 45 to 60 minutes:** your CV, five key questions, a market reality check, and your first shortlist of real jobs.
-- **Second session, roughly 1 to 1.5 hours, any later day (you can stop and pick up again):** the coaching interview, your accounts and permissions, email setup, and your first application with your assistant explaining each step. The interview asks only what your first application needs; the rest (who you know, your notice period, salary questions on forms) comes up later, one short question at a time, the first time it matters.
-- **Or a quick start, roughly 45 minutes:** the interview, email drafts, and your first application. Your LinkedIn and job-board accounts and the full list of job sources wait until after that application.
+- **Second session, roughly 1.5 to 2.5 hours, any later day (you can stop and pick up again):** the coaching interview, your accounts and permissions, email setup, and your first application with your assistant explaining each step. The interview asks only what your first application needs; the rest (who you know, your notice period, salary questions on forms) comes up later, one short question at a time, the first time it matters.
+- **Or a quick start, roughly 1 to 1.5 hours:** the interview, email drafts, and your first application. Your LinkedIn and job-board accounts and the full list of job sources wait until after that application.
 - **After that, about 15 to 25 minutes of your time per application:** you approve the CV changes, approve the form, read the emails in your Drafts folder and press Send.
 
 People changing careers, or applying in two languages, should expect the second session at the long end.

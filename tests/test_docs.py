@@ -644,10 +644,30 @@ class MailboxTestsWaitForPermission(unittest.TestCase):
 
 
 class OnboardingIsShortAndConsistent(unittest.TestCase):
-    """The assistant reads a short ONBOARDING.md."""
+    """The assistant reads a short ONBOARDING.md; the owner reads one time estimate, the same in both files."""
 
     def test_onboarding_stays_short(self):
         self.assertLessEqual(len(read("ONBOARDING.md").split()), 3800)
+
+    def test_session_times_match_the_readme(self):
+        intro = read("ONBOARDING.md").split("## Interview style")[0]
+        times = section(read("README.md"), "How long it takes")
+        for span in ("45 to 60 minutes", "1.5 to 2.5 hours", "1 to 1.5 hours"):
+            self.assertIn(span, intro)
+            self.assertIn(span, times)
+
+
+class SetupJourney(unittest.TestCase):
+    """README Start to onboarding step 1 says each thing once, and asks for no restart it does not need."""
+
+    def test_local_choice_is_said_at_start_only(self):
+        readme = read("README.md")
+        self.assertIn("under **Local**", section(readme, "Start"))
+        self.assertNotIn("**Local**", section(readme, "What you need"))
+
+    def test_browser_restart_only_when_not_loaded(self):
+        fast = section(read("flow/tools.md"), "Claude Code fast path")
+        self.assertIn("unless the `playwright` tools are already loaded, Claude Code restarts", fast)
 
 
 class CvLayoutLine(unittest.TestCase):

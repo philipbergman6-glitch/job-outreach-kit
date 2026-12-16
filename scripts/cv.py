@@ -1,98 +1,128 @@
 #!/usr/bin/env python3
-"""Hand one CV page to the browser's Save as PDF, without giving the browser file access.
-Stdlib only.
+"""Print a CV page to PDF at the paper size its own @page rule names. Stdlib only.
 
 Usage:
-  cv.py serve <cv.html> [--seconds 120]
+  cv.py pdf <cv.html> <out.pdf> [--browser <path>]
 
-Serves that one file on this computer only (127.0.0.1, a free port), prints its URL and
-returns at once. The server stops after the page loads once, or after --seconds. Any other
-path answers 404. Then, in the browser tool started with --caps=pdf (flow/tools.md):
-browser_navigate to the URL, browser_pdf_save to the PDF's path. The page's own @page rule
-sets the paper size and margins (playbooks/cv-template.html).
+The page sets its size with `@page { size: A4; ... }` or `size: letter` (playbooks/cv-template.html).
+Google Chrome, Microsoft Edge or Chromium, found in its usual place or named with --browser,
+prints it headless in a throwaway profile. The PDF is kept only when every page has that size;
+a wrong size, or no browser, leaves <out.pdf> as it was.
 
-Exit 2 = hard-fail (bad input)."""
+Exit 2 = hard-fail (bad input, no browser, or a PDF of the wrong size)."""
 import argparse
 import os
+import re
+import shutil
 import subprocess
 import sys
-import time
-import urllib.parse
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import tempfile
 from pathlib import Path
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
 from _common import die, run
 
+SIZES = {"a4": ("A4", 595.28, 841.89), "letter": ("Letter", 612.0, 792.0)}  # points
+SLACK = 1.5  # Chrome rounds A4 to 594.96 x 841.92
+MAC = ("Google Chrome.app/Contents/MacOS/Google Chrome", "Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+       "Chromium.app/Contents/MacOS/Chromium")
+WIN = (r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe")
+UNIX = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge")
 
-def serve_once(path, seconds):
-    """Runs in a detached child: serve path until it is loaded once or the time runs out."""
-    page = Path(path)
-    body = page.read_bytes()
-    route = "/" + urllib.parse.quote(page.name)
-    state = {"served": False}
 
-    class One(BaseHTTPRequestHandler):
-        def do_GET(self):
-            if urllib.parse.urlsplit(self.path).path != route:
-                self.send_error(404)
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
-            state["served"] = True
+def page_size(html):
+    """The paper size the page's @page rule names: A4 or letter, else hard-fail."""
+    rule = re.search(r"@page\s*\{([^}]*)\}", html)
+    size = rule and re.search(r"(?:^|;)\s*size\s*:\s*([^;]+)", rule.group(1))
+    words = size.group(1).lower().split() if size else []
+    if len(words) not in (1, 2) or words[0] not in SIZES or words[1:] not in ([], ["portrait"]):
+        die("the page needs `@page { size: A4; }` or `@page { size: letter; }` (letter for an owner "
+            "in the US or Canada): playbooks/cv-template.html has the rule")
+    return SIZES[words[0]]
 
-        def log_message(self, *a):
-            pass
 
-    server = HTTPServer(("127.0.0.1", 0), One)
-    server.timeout = 0.2
-    print(f"http://127.0.0.1:{server.server_address[1]}{route}", flush=True)
-    sys.stdout.close()
-    end = time.time() + seconds
-    while not state["served"] and time.time() < end:
-        server.handle_request()
-    server.server_close()
+def browsers():
+    """Chrome, Edge or Chromium where each installs itself, in that order."""
+    if sys.platform == "darwin":
+        dirs = ["/Applications", str(Path.home() / "Applications")]
+        return [str(Path(d, a)) for a in MAC for d in dirs]
+    if os.name == "nt":
+        dirs = [os.environ[v] for v in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA") if os.environ.get(v)]
+        return [str(Path(d, a)) for a in WIN for d in dirs]
+    return [w for w in map(shutil.which, UNIX) if w]
+
+
+def find_browser(named):
+    if named:
+        if not Path(named).is_file():
+            die(f"--browser {named}: no such program")
+        return named
+    found = next((b for b in browsers() if Path(b).is_file()), None)
+    if not found:
+        die("no Google Chrome, Microsoft Edge or Chromium found to print with. Install Google Chrome "
+            "(google.com/chrome), or name the browser's program with --browser")
+    return found
+
+
+def pdf_pages(pdf):
+    """(page count, every MediaBox as (width, height)). Chrome writes both as plain text."""
+    boxes = re.findall(rb"/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]", pdf)
+    return (len(re.findall(rb"/Type\s*/Page(?![a-zA-Z])", pdf)),
+            [(float(x1) - float(x0), float(y1) - float(y0)) for x0, y0, x1, y1 in boxes])
+
+
+def print_pdf(page, out, browser, size):
+    name, w, h = size
+    tmp = out.with_name(f".{out.stem}.printing.pdf")
+    profile = tempfile.mkdtemp(prefix="cv-print-")
+    try:
+        try:
+            r = subprocess.run([browser, "--headless=new", "--no-pdf-header-footer", f"--user-data-dir={profile}",
+                                "--no-first-run", f"--print-to-pdf={tmp}", page.as_uri()],
+                               capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+        except subprocess.TimeoutExpired:
+            die(f"{Path(browser).name} took over two minutes to print {page.name}; {out.name} is unchanged")
+        except OSError as e:
+            die(f"could not start {browser}: {e}")
+        if r.returncode or not tmp.is_file() or not tmp.stat().st_size:
+            tail = " ".join((r.stderr or "").split()[-30:])
+            die(f"{Path(browser).name} printed no PDF (exit {r.returncode}){': ' + tail if tail else ''}")
+        pages, boxes = pdf_pages(tmp.read_bytes())
+        if not pages or not boxes:
+            die(f"could not read the page size of the printed PDF; {out.name} is unchanged")
+        wrong = [f"{bw:g} x {bh:g}" for bw, bh in boxes if abs(bw - w) > SLACK or abs(bh - h) > SLACK]
+        if wrong:
+            die(f"the page asks for {name} ({w:g} x {h:g} pt) but {Path(browser).name} printed "
+                f"{wrong[0]} pt; {out.name} is unchanged")
+        os.replace(tmp, out)
+        return pages, boxes[0]
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+        shutil.rmtree(profile, ignore_errors=True)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True, metavar="serve")
-    s = sub.add_parser("serve", help="serve one CV page for the browser's Save as PDF")
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="pdf")
+    s = sub.add_parser("pdf", help="print a CV page to PDF at its own @page size")
     s.add_argument("page")
-    s.add_argument("--seconds", type=float, default=120)
-    child = sub.add_parser("_child")
-    child.add_argument("page")
-    child.add_argument("seconds", type=float)
+    s.add_argument("out")
+    s.add_argument("--browser", help="the browser program, when it is not in its usual place")
     a = ap.parse_args()
-    if a.cmd == "_child":
-        serve_once(a.page, a.seconds)
-        return
-    page = Path(a.page).resolve()
+    page, out = Path(a.page).resolve(), Path(a.out).resolve()
     if page.suffix.lower() not in (".html", ".htm"):
-        die(f"{page.name} is not an .html page: cv.py serves the CV page the PDF is printed from")
+        die(f"{page.name} is not an .html page: cv.py prints the CV page the PDF is made from")
     if not page.is_file() or not page.stat().st_size:
         die(f"{page} missing or empty")
-    if not 0 < a.seconds < 24 * 3600:  # also refuses nan and inf
-        die("--seconds must be more than 0 and under a day")
-    detach = {"start_new_session": True} if os.name != "nt" else \
-        {"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
-    try:
-        p = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "_child", str(page), str(a.seconds)],
-                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
-                             text=True, **detach)
-    except OSError as e:
-        die(f"could not launch the local page server ({sys.executable}): {e}")
-    url = p.stdout.readline().strip()
-    p.stdout.close()
-    if not url.startswith("http://127.0.0.1:"):
-        die("the local page server did not start")
-    print(url)
-    print(f"Open it with browser_navigate, then browser_pdf_save; it stops after one load or {a.seconds:g} seconds.")
+    if out.suffix.lower() != ".pdf":
+        die(f"{out.name} must end in .pdf")
+    if not out.parent.is_dir():
+        die(f"folder {out.parent} does not exist")
+    size = page_size(page.read_text(encoding="utf-8-sig"))
+    pages, (w, h) = print_pdf(page, out, find_browser(a.browser), size)
+    print(f"OK {out}: {pages} page{'s' if pages > 1 else ''}, {size[0]} ({w:g} x {h:g} pt)")
 
 
 if __name__ == "__main__":

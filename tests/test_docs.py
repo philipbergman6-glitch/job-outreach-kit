@@ -95,8 +95,9 @@ class Offer(unittest.TestCase):
 
 
 class KitCv(unittest.TestCase):
-    """The agent can print a CV itself in a plain ATS-safe layout: offered once, the owner's own
-    design kept when they prefer it, the handoff kept as the fallback."""
+    """The agent can print a CV itself in a plain ATS-safe layout with cv.py pdf, at the owner's
+    paper size: offered once, the owner's own design kept when they prefer it, the handoff kept as
+    the fallback."""
 
     def test_template_is_ats_safe(self):
         page = read("playbooks/cv-template.html")
@@ -104,19 +105,45 @@ class KitCv(unittest.TestCase):
         for risky in ("<table", "<img", "column-count", "display: grid", "display:grid", "float:", "<svg"):
             self.assertNotIn(risky, page)
 
-    def test_browser_setup_turns_on_pdf(self):
-        self.assertIn("--caps=pdf", read("flow/tools.md"))
+    def test_template_names_the_paper_rule(self):
+        page = read("playbooks/cv-template.html")
+        self.assertIn("@page { size: A4;", page)
+        self.assertIn("`size: letter` in @page for an owner in the US or Canada", page)
+
+    def test_session_one_tests_printing(self):
+        row = next(l for l in read("flow/tools.md").splitlines() if l.startswith("| Print a PDF |"))
+        for word in ("cv.py pdf playbooks/cv-template.html", "A4", "delete the file", "cv layout: own"):
+            self.assertIn(word, row)
 
     def test_apply_prints_or_hands_off(self):
         tailor = section(read("flow/apply.md"), "0. Preflight")
-        for word in ("cv layout: kit", "cv.py serve", "browser_pdf_save", "handoff"):
+        for word in ("cv layout: kit", "cv.py pdf outreach/<slug>/cv-<slug>.html outreach/<slug>/cv-<slug>.pdf",
+                     "handoff"):
             self.assertIn(word, tailor)
 
     def test_onboarding_offers_the_layout_once(self):
         line = next(l for l in section(read("ONBOARDING.md"), "6. Coaching interview").splitlines()
                     if "**CV fit.**" in l)
-        for word in ("once", "cv layout: kit", "cv layout: own", "playbooks/cv-template.html"):
+        for word in ("once", "cv layout: kit", "cv layout: own", "playbooks/cv-template.html", "US or Canada",
+                     "cv.py pdf profile/<cv name>.html profile/<cv name>-kit.pdf", "`file`: `profile/<cv name>-kit.pdf`"):
             self.assertIn(word, line)
+
+    def test_no_procedure_uses_the_browser_print_tool(self):
+        """browser_pdf_save prints Letter whatever the page's @page size says (Playwright MCP calls
+        page.pdf() with no options), so no procedure sends a CV through it."""
+        docs = ["AGENTS.md", "ONBOARDING.md"] + [str(f.relative_to(REPO)) for f in (REPO / "flow").glob("*.md")]
+        for doc in docs:
+            for word in ("browser_pdf_save", "cv.py serve", "--caps=pdf"):
+                self.assertNotIn(word, read(doc), doc)
+
+    def test_cv_help_says_what_sets_the_size(self):
+        import subprocess, sys
+        r = subprocess.run([sys.executable, str(REPO / "scripts" / "cv.py"), "--help"],
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for word in ("@page", "size: A4", "size: letter", "Chrome", "Edge", "Chromium"):
+            self.assertIn(word, r.stdout)
+        self.assertNotIn("browser_pdf_save", r.stdout)
 
 
 class SendRoutes(unittest.TestCase):
@@ -557,3 +584,29 @@ class License(unittest.TestCase):
     def test_readme_and_notices_name_it(self):
         self.assertIn("[`LICENSE`](LICENSE)", section(read("README.md"), "For the curious"))
         self.assertIn("LICENSE", read("THIRD_PARTY_NOTICES.md"))
+
+
+class BrowserSetup(unittest.TestCase):
+    """Claude Code gets the browser from the kit's own .mcp.json: approved once, headed, with
+    Node.js installed by command where the system has one, and claude mcp add only as fallback."""
+
+    def test_mcp_json_runs_playwright_headed(self):
+        server = json.loads(read(".mcp.json"))["mcpServers"]["playwright"]
+        self.assertEqual(server["type"], "stdio")
+        self.assertEqual(server["command"], "npx")
+        self.assertIn("@playwright/mcp@latest", server["args"])
+        self.assertFalse([a for a in server["args"] if "headless" in a])
+
+    def test_fast_path_installs_node_and_restarts(self):
+        fast = section(read("flow/tools.md"), "Claude Code fast path")
+        for word in ("`.mcp.json`", "`node --version`", "`brew --version`", "`brew install node`",
+                     "`winget install -e --id OpenJS.NodeJS.LTS`", "`nodejs.org`", "quits it fully", "approves it",
+                     "`claude mcp add playwright -- npx @playwright/mcp@latest`", "sign-ins per kit folder"):
+            self.assertIn(word, fast)
+
+    def test_python_setup_offers_winget_and_ends_with_the_tests(self):
+        tools = read("flow/tools.md")
+        py = section(tools, "Python setup")
+        self.assertLess(py.index("winget install -e --id Python.Python.3.12"), py.index("python.org/downloads"))
+        self.assertIn("python3 -m unittest discover tests", py.strip().splitlines()[-1])
+        self.assertNotIn("unittest discover", section(tools, "Cloud session"))

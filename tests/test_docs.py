@@ -498,3 +498,62 @@ class DocsMatchTheirTargets(unittest.TestCase):
         self.assertIn("`flow/send.md` § Setup A", read("flow/tools.md"))
         for rel in ("flow/apply.md", "ONBOARDING.md"):
             self.assertNotIn("send path", read(rel))
+
+
+class Bootstrap(unittest.TestCase):
+    """One pasted sentence gets the kit into Documents; the session then reopens in the kit's
+    folder, because Claude Code reads .claude/settings.json only from there."""
+    REPO_URL = "https://github.com/philipbergman6-glitch/job-outreach-kit"
+    ZIP_URL = REPO_URL + "/archive/refs/heads/main.zip"
+    HEADING = "Set up for an AI assistant"
+
+    def test_start_leads_with_the_sentence_to_paste(self):
+        start = section(read("README.md"), "Start")
+        first = next(l for l in start.splitlines() if l.strip())
+        self.assertIn(self.REPO_URL, first)
+        self.assertIn(self.HEADING, first)
+        self.assertIn("on my computer", first)
+        self.assertIn("Download ZIP", start)
+
+    def test_setup_section_gets_the_kit_without_overwriting(self):
+        setup = section(read("README.md"), self.HEADING)
+        for word in ("cloud=true", "git --version", f"git clone {self.REPO_URL}", self.ZIP_URL,
+                     "job-outreach-kit-main", "Invoke-WebRequest", "Expand-Archive", "never overwrite",
+                     "AGENTS.md", ".claude/settings.json", "§ Updating"):
+            self.assertIn(word, setup)
+
+    def test_a_synced_documents_folder_sends_the_kit_home(self):
+        setup = section(read("README.md"), self.HEADING)
+        for word in ("xattr -p com.apple.icloud.desktop ~/Documents", "com~apple~CloudDocs/Documents",
+                     "contains `OneDrive`", "$HOME", "Cmd + Shift + H", "%USERPROFILE%"):
+            self.assertIn(word, setup)
+        self.assertIn("iCloud Drive, OneDrive", section(read("README.md"), "Your data"))
+
+    def test_setup_section_has_the_owner_reopen_the_session_in_the_kit(self):
+        setup = section(read("README.md"), self.HEADING)
+        for word in ("Code", "folder button", "**continue**", 'cd "<Base>/job-outreach-kit"', "claude",
+                     "Do not start onboarding"):
+            self.assertIn(word, setup)
+
+    def test_agents_step_zero_checks_the_folder(self):
+        start = section(read("AGENTS.md"), "Start of every session")
+        step0 = next(l for l in start.splitlines() if l.startswith("0. "))
+        for word in ("pwd", "AGENTS.md", ".claude/settings.json", self.HEADING):
+            self.assertIn(word, step0)
+
+    def test_what_you_need_names_python_node_and_the_restart(self):
+        need = section(read("README.md"), "What you need")
+        for word in ("Python 3.9", "Node.js", "restart"):
+            self.assertIn(word, need)
+        self.assertNotIn("no installs", read("README.md"))
+
+
+class License(unittest.TestCase):
+    def test_license_is_mit(self):
+        text = read("LICENSE")
+        self.assertTrue(text.startswith("MIT License"))
+        self.assertIn("Copyright (c) 2026 Philip Bergman", text)
+
+    def test_readme_and_notices_name_it(self):
+        self.assertIn("[`LICENSE`](LICENSE)", section(read("README.md"), "For the curious"))
+        self.assertIn("LICENSE", read("THIRD_PARTY_NOTICES.md"))

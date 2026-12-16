@@ -1,0 +1,41 @@
+# The kit's tests on the three systems owners use, at the oldest and a current Python.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unittest:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.9", "3.13"]
+        exclude:  # setup-python has no 3.9 build for ubuntu-latest (26.04); 24.04 has one
+          - os: ubuntu-latest
+            python: "3.9"
+        include:
+          - os: ubuntu-24.04
+            python: "3.9"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run the tests
+        env:  # 3.10+: a file opened without encoding= fails, as it could on Windows
+          PYTHONWARNDEFAULTENCODING: ${{ matrix.python != '3.9' && '1' || '' }}
+          PYTHONWARNINGS: ${{ matrix.python != '3.9' && 'error::EncodingWarning' || '' }}
+        run: python -m unittest discover tests

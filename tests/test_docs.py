@@ -416,3 +416,16 @@ class FitLoop(unittest.TestCase):
         layout = section(read("AGENTS.md"), "Layout")
         self.assertIn("`fit.py`", next(l for l in layout.splitlines() if l.startswith("- Scripts:")))
         self.assertIn("`fit-labels.md`", next(l for l in layout.splitlines() if l.startswith("- `outreach/`")))
+
+
+class ContinuousIntegration(unittest.TestCase):
+    """CI runs the tests on Windows, macOS and Linux at the oldest Python the README promises."""
+
+    def test_the_oldest_promised_python_runs_on_all_three_systems(self):
+        oldest = re.search(r"Python (\d+\.\d+) or newer", read("README.md")).group(1)
+        wf = read(".github/workflows/tests.yml")
+        self.assertRegex(wf, rf'python: \["{re.escape(oldest)}"')
+        for system in ("ubuntu-", "macos-", "windows-"):
+            self.assertIn(system, wf)
+        self.assertIn("fail-fast: false", wf)
+        self.assertIn("contents: read", wf)

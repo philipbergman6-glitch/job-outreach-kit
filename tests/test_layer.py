@@ -53,10 +53,10 @@ class Layer(unittest.TestCase):
         (self.root / "profile" / "profile.json").write_text(json.dumps(self.profile), encoding="utf-8")
 
     def tables(self, logs, replies="", follow=""):
-        out = self.root / "outreach"
-        (out / "log.md").write_text(LOG_HEAD + logs, encoding="utf-8")
-        (out / "replies.md").write_text(REPLY_HEAD + replies, encoding="utf-8")
-        (out / "followups.md").write_text(FOLLOW_HEAD + follow, encoding="utf-8")
+        out = self.root / "outreach"  # bytes: text mode on Windows would write '\r\n'
+        (out / "log.md").write_bytes((LOG_HEAD + logs).encode("utf-8"))
+        (out / "replies.md").write_bytes((REPLY_HEAD + replies).encode("utf-8"))
+        (out / "followups.md").write_bytes((FOLLOW_HEAD + follow).encode("utf-8"))
 
     def mod(self, name):
         return importlib.import_module(name)

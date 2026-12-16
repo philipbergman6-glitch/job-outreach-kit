@@ -451,6 +451,12 @@ class Bootstrap(unittest.TestCase):
         for word in ("pwd", "AGENTS.md", ".claude/settings.json", self.HEADING):
             self.assertIn(word, step0)
 
+    def test_what_you_need_names_python_node_and_the_restart(self):
+        need = section(read("README.md"), "What you need")
+        for word in ("Python 3.9", "Node.js", "restart"):
+            self.assertIn(word, need)
+        self.assertNotIn("no installs", read("README.md"))
+
 
 class License(unittest.TestCase):
     def test_license_is_mit(self):

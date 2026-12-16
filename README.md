@@ -17,7 +17,7 @@ A folder you hand to your AI assistant. It then works as your job-search partner
 - An AI assistant that can work with files on your computer and run commands. Recommended: **Claude Code** (in the Claude desktop app or the terminal; it needs a paid Claude plan). In the desktop app, pick your own computer under **Local** in the environment selector, not a cloud environment: the kit needs your files, your browser and the open internet. Codex, Cursor, Gemini CLI and Grok also work (see **Other assistants** below). A chat-only app can do the interview and the writing; you would then submit and send by hand.
 - Your CV, ideally as a PDF. A Word or Google Docs file is fine: your assistant shows you how to save it as a PDF.
 - A Gmail account to send from. Your assistant puts each email in your Drafts folder, your CV already attached, and you press Send. For that it needs a Gmail app password, created once in about three minutes (your assistant walks you through it); it stays in a file on your computer. Without one, connect Gmail to your assistant (in Claude: Settings → Connectors → Gmail): the drafts still appear, and you drag your CV into each before sending. Connecting Gmail also lets your assistant spot replies.
-- Python 3.9 or newer. Your assistant checks this and walks you through installing it if needed.
+- Python 3.9 or newer, and Node.js for the browser that fills in application forms. Your assistant checks both, walks you through installing what is missing, and adds the browser tool itself; in Claude Code you then restart it once (it tells you how).
 - Optional: an email-finder account (Prospeo, Hunter, Apollo and Tomba have free tiers; Anymail Finder and Findymail are paid), a semantic search key (Exa or Brave, both with free monthly credit). The kit works without any of them.
 - Optional: your LinkedIn or job-board login. You decide, use by use, what your assistant may do there.
 
@@ -74,7 +74,7 @@ What leaves your computer while it works: your AI assistant's provider sees what
 
 ## For the curious
 
-`AGENTS.md` is the entry point your assistant reads. `ONBOARDING.md` is the two-session setup. `flow/` holds the procedures, `playbooks/` what is known about each application site and job source, `scripts/` small Python tools (standard library only, no installs), `tests/` their tests (`python3 -m unittest discover tests`), `examples/` a fictional person's profile and messages.
+`AGENTS.md` is the entry point your assistant reads. `ONBOARDING.md` is the two-session setup. `flow/` holds the procedures, `playbooks/` what is known about each application site and job source, `scripts/` small Python tools (standard library only: nothing to install beyond Python; the browser tool needs Node.js), `tests/` their tests (`python3 -m unittest discover tests`), `examples/` a fictional person's profile and messages.
 
 `scripts/data/employers.tsv`, the list that turns a company name into its job board, comes from the career-ops employer registry under CC BY 4.0; credits are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Everything else is under the MIT License, in [`LICENSE`](LICENSE).
 

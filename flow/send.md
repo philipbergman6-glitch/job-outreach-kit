@@ -43,7 +43,7 @@ These steps are the script route (§ Setup A). On the drafts route (§ Setup B, 
 
 ## Setup (once, during onboarding)
 
-Use **B** (drafts; the owner presses Send) unless the owner wants emails to leave without opening their mail (**A**); with no way to save drafts, **C**. Note the choice in `profile/onboarding.md`, with how drafts are saved:
+Use **B** (drafts; the owner presses Send) unless the owner wants emails to leave without opening their mail (**A**); with no way to save drafts, **C**. Note the choice in `profile/onboarding.md`, with how drafts are saved. `<mail site>` in this file is the mailbox's key in `profile.json` → `accounts` (`gmail`, `ONBOARDING.md` step 7); its `mailbox` must be `true` for B, and for reading bounces on any route.
 - **B1, by the script (recommended):** `mail.py draft` saves every draft with the CV attached, any size, and checks it byte for byte. It needs a Gmail app password once (the app password steps below: steps 1 and 2 of A).
 - **B2, by a connected mail tool:** no password, but the tool attaches only a CV of 30 KB or less (most CVs are larger); otherwise the owner drags the CV into each draft.
 

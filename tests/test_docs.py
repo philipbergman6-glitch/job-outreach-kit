@@ -266,9 +266,12 @@ class OwnerSteps(unittest.TestCase):
                     if "**Their LinkedIn profile.**" in l)
         self.assertIn("View Profile", line)
 
-    def test_tools_md_gives_node_install_and_restart_paths(self):
+    def test_node_install_and_restart_have_paths(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in ("LTS", "installer"):
+            self.assertIn(word, setup)
         fast = section(read("flow/tools.md"), "Claude Code fast path")
-        for word in ("LTS", "installer", "desktop app", "new session"):
+        for word in ("desktop app", "new session"):
             self.assertIn(word, fast)
 
 
@@ -478,8 +481,10 @@ class DocsMatchTheirTargets(unittest.TestCase):
                 if l.startswith("| ") and not l.startswith("| Capability")]
         done = next(l for l in section(read("ONBOARDING.md"), "1. Check what you can do").splitlines()
                     if l.startswith("**Done when**"))
-        named = re.search(r'except "([^"]+)"', done).group(1)
-        self.assertIn(named, rows)
+        named = re.findall(r'"([^"]+)"', done.split("except", 1)[1].split("has a tested")[0])
+        self.assertEqual(sorted(named), ["Read the owner's mailbox", "Save mail drafts"])
+        for name in named:
+            self.assertIn(name, rows)
 
     def test_step_six_excepts_every_section_a_later_flow_fills(self):
         done = next(l for l in section(read("ONBOARDING.md"), "6. Coaching interview").splitlines()
@@ -597,12 +602,21 @@ class BrowserSetup(unittest.TestCase):
         self.assertIn("@playwright/mcp@latest", server["args"])
         self.assertFalse([a for a in server["args"] if "headless" in a])
 
-    def test_fast_path_installs_node_and_restarts(self):
+    INSTALL = ("`brew --version`", "`brew install node`", "`winget install -e --id OpenJS.NodeJS.LTS`", "`nodejs.org`")
+
+    def test_setup_installs_node_before_the_reopen(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in self.INSTALL + ("`node --version`", "§ Python setup"):
+            self.assertIn(word, setup)
+        self.assertLess(setup.index("`brew install node`"), setup.index("Do not start onboarding"))
+
+    def test_fast_path_verifies_and_falls_back(self):
         fast = section(read("flow/tools.md"), "Claude Code fast path")
-        for word in ("`.mcp.json`", "`node --version`", "`brew --version`", "`brew install node`",
-                     "`winget install -e --id OpenJS.NodeJS.LTS`", "`nodejs.org`", "quits it fully", "approves it",
+        for word in ("`.mcp.json`", "`node --version`", "§ Set up for an AI assistant", "quits it fully", "approves it",
                      "`claude mcp add playwright -- npx @playwright/mcp@latest`", "sign-ins per kit folder"):
             self.assertIn(word, fast)
+        for word in self.INSTALL:
+            self.assertNotIn(word, fast)
 
     def test_python_setup_offers_winget_and_ends_with_the_tests(self):
         tools = read("flow/tools.md")
@@ -623,3 +637,67 @@ class ContinuousIntegration(unittest.TestCase):
             self.assertIn(system, wf)
         self.assertIn("fail-fast: false", wf)
         self.assertIn("contents: read", wf)
+
+
+class MailboxTestsWaitForPermission(unittest.TestCase):
+    """A mailbox action needs `mailbox` allowed and recorded first (AGENTS.md Accounts), which step 7
+    asks; so session 1 skips the two mailbox rows and step 7 runs them."""
+    ROWS = ("Read the owner's mailbox", "Save mail drafts")
+
+    def test_tools_md_defers_the_mailbox_rows(self):
+        intro = read("flow/tools.md").split("| Capability")[0]
+        for word in self.ROWS + ("session 2", "step 7", "accounts.py record <mail site> mailbox"):
+            self.assertIn(word, intro)
+
+    def test_step_seven_runs_both_rows(self):
+        seven = section(read("ONBOARDING.md"), "7. Accounts and permissions")
+        for word in self.ROWS + ("flow/tools.md",):
+            self.assertIn(word, seven)
+
+
+class OnboardingIsShortAndConsistent(unittest.TestCase):
+    """The assistant reads a short ONBOARDING.md; the owner reads one time estimate, the same in both files."""
+
+    def test_onboarding_stays_short(self):
+        self.assertLessEqual(len(read("ONBOARDING.md").split()), 3800)
+
+    def test_session_times_match_the_readme(self):
+        intro = read("ONBOARDING.md").split("## Interview style")[0]
+        times = section(read("README.md"), "How long it takes")
+        for span in ("45 to 60 minutes", "1.5 to 2.5 hours", "1 to 1.5 hours"):
+            self.assertIn(span, intro)
+            self.assertIn(span, times)
+
+
+class SetupJourney(unittest.TestCase):
+    """README Start to onboarding step 1 says each thing once, and asks for no restart it does not need."""
+
+    def test_local_choice_is_said_at_start_only(self):
+        readme = read("README.md")
+        self.assertIn("under **Local**", section(readme, "Start"))
+        self.assertNotIn("**Local**", section(readme, "What you need"))
+
+    def test_the_reopen_is_the_one_restart(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in ("quit the Claude app fully", "new terminal window", "`playwright`"):
+            self.assertIn(word, setup)
+        need = section(read("README.md"), "What you need")
+        self.assertIn("during setup", need)
+        self.assertIn("step 5", next(l for l in section(read("AGENTS.md"), "Start of every session").splitlines()
+                                     if l.startswith("0. ")))
+
+    def test_step_one_verifies_what_setup_installed(self):
+        one = section(read("ONBOARDING.md"), "1. Check what you can do")
+        self.assertIn("setup installed", one)
+        row = next(l for l in read("flow/tools.md").splitlines() if l.startswith("| Drive a browser |"))
+        self.assertIn("Claude Code fast path", row)
+
+
+class CvLayoutLine(unittest.TestCase):
+    """AGENTS.md Layout says what cv.py does now: it prints, headless, at the page's @page size."""
+
+    def test_layout_says_cv_py_prints_headless_at_the_page_size(self):
+        line = next(l for l in section(read("AGENTS.md"), "Layout").splitlines() if l.startswith("- Scripts:"))
+        cv = line.split("`cv.py`")[1].split("`hunter.py`")[0]
+        for word in ("headless", "@page"):
+            self.assertIn(word, cv)

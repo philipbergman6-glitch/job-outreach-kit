@@ -14,25 +14,25 @@ A folder you hand to your AI assistant. It then works as your job-search partner
 
 ## What you need
 
-- An AI assistant that can work with files on your computer and run commands. Recommended: **Claude Code** (in the Claude desktop app or the terminal; it needs a paid Claude plan). In the desktop app, pick your own computer under **Local** in the environment selector, not a cloud environment: the kit needs your files, your browser and the open internet. Codex, Cursor, Gemini CLI and Grok also work (see **Other assistants** below). A chat-only app can do the interview and the writing; you would then submit and send by hand.
+- An AI assistant that can work with files on your computer and run commands. Recommended: **Claude Code** (in the Claude desktop app or the terminal; it needs a paid Claude plan). Codex, Cursor, Gemini CLI and Grok also work (see **Other assistants** below). A chat-only app can do the interview and the writing; you would then submit and send by hand.
 - Your CV, ideally as a PDF. A Word or Google Docs file is fine: your assistant shows you how to save it as a PDF.
 - A Gmail account to send from. Your assistant puts each email in your Drafts folder, your CV already attached, and you press Send. For that it needs a Gmail app password, created once in about three minutes (your assistant walks you through it); it stays in a file on your computer. Without one, connect Gmail to your assistant (in Claude: Settings → Connectors → Gmail): the drafts still appear, and you drag your CV into each before sending. Connecting Gmail also lets your assistant spot replies.
-- Python 3.9 or newer, and Node.js for the browser that fills in application forms. Your assistant checks both, walks you through installing what is missing, and adds the browser tool itself; in Claude Code you then restart it once (it tells you how).
+- Python 3.9 or newer, and Node.js for the browser that fills in application forms. Your assistant installs what is missing during setup, before the one restart it asks of you: reopening it in the kit's folder.
 - Optional: an email-finder account (Prospeo, Hunter, Apollo and Tomba have free tiers; Anymail Finder and Findymail are paid), a semantic search key (Exa or Brave, both with free monthly credit). The kit works without any of them.
 - Optional: your LinkedIn or job-board login. You decide, use by use, what your assistant may do there.
 
 ## How long it takes
 
 - **First session, 45 to 60 minutes:** your CV, five key questions, a market reality check, and your first shortlist of real jobs.
-- **Second session, roughly 1 to 1.5 hours, any later day (you can stop and pick up again):** the coaching interview, your accounts and permissions, email setup, and your first application with your assistant explaining each step. The interview asks only what your first application needs; the rest (who you know, your notice period, salary questions on forms) comes up later, one short question at a time, the first time it matters.
-- **Or a quick start, roughly 45 minutes:** the interview, email drafts, and your first application. Your LinkedIn and job-board accounts and the full list of job sources wait until after that application.
+- **Second session, roughly 1.5 to 2.5 hours, any later day (you can stop and pick up again):** the coaching interview, your accounts and permissions, email setup, and your first application with your assistant explaining each step. The interview asks only what your first application needs; the rest (who you know, your notice period, salary questions on forms) comes up later, one short question at a time, the first time it matters.
+- **Or a quick start, roughly 1 to 1.5 hours:** the interview, email drafts, and your first application. Your LinkedIn and job-board accounts and the full list of job sources wait until after that application.
 - **After that, about 15 to 25 minutes of your time per application:** you approve the CV changes, approve the form, read the emails in your Drafts folder and press Send.
 
 People changing careers, or applying in two languages, should expect the second session at the long end.
 
 ## Start
 
-Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up https://github.com/philipbergman6-glitch/job-outreach-kit on my computer: follow "Set up for an AI assistant" in its README.** It puts the kit in a folder named `job-outreach-kit` in your Documents (in your home folder when Documents syncs to iCloud or OneDrive), tells you where, and asks you to open it again in that folder and type **continue**; onboarding starts there.
+Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up https://github.com/philipbergman6-glitch/job-outreach-kit on my computer: follow "Set up for an AI assistant" in its README.** It puts the kit in a folder named `job-outreach-kit` in your Documents (in your home folder when Documents syncs to iCloud or OneDrive), installs Python and Node.js if they are missing, tells you where, and asks you to open it again in that folder and type **continue**; onboarding starts there.
 
 By hand instead: click the green **Code** button on this page, then **Download ZIP**, unzip it into Documents (or your home folder, if Documents syncs to the cloud), open the folder in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
 
@@ -94,8 +94,15 @@ For the assistant the owner pasted the sentence to. Run each command yourself; t
    - Windows PowerShell: `cd "<Base>"; Invoke-WebRequest -UseBasicParsing -Uri https://github.com/philipbergman6-glitch/job-outreach-kit/archive/refs/heads/main.zip -OutFile job-outreach-kit.zip; Expand-Archive job-outreach-kit.zip -DestinationPath .; Rename-Item job-outreach-kit-main job-outreach-kit; Remove-Item job-outreach-kit.zip`
 
    Then `AGENTS.md` and `.claude/settings.json` must be inside `<Base>/job-outreach-kit`; a failed command or a missing file → stop and tell the owner which.
-4. Do not start onboarding in this session: the kit's safeguards load only in a session started in its folder (in Claude Code, `.claude/settings.json` blocks the Gmail connector's send, reply and forward, and reading `.env`). Tell the owner, in their language, with the real `<Base>`:
+4. Install what the kit needs now, so step 5's reopen is the only restart and also loads the kit's browser. Run each command yourself; the owner clicks through only an installer you cannot run.
+   - **Python:** `python3 --version`, else `python --version`, else `py -3 --version` shows 3.9 or newer → nothing to do. Else install it as `<Base>/job-outreach-kit/flow/tools.md` § Python setup says; step 5's reopen replaces its "close and reopen".
+   - **Node.js** (the browser tool needs it): `node --version` works → nothing to do. Else macOS with Homebrew (`brew --version` works): `brew install node`; Windows: `winget install -e --id OpenJS.NodeJS.LTS` (Windows may ask the owner to allow changes: Yes). No Homebrew or `winget`, or it fails → the owner downloads the LTS installer from `nodejs.org` and clicks through it with the defaults.
+
+   Still missing after that → tell the owner which, and go on: onboarding step 1 checks again.
+5. Do not start onboarding in this session: the kit's safeguards load only in a session started in its folder (in Claude Code, `.claude/settings.json` blocks the Gmail connector's send, reply and forward, and reading `.env`). Tell the owner, in their language, with the real `<Base>`:
    > The kit is in **<Base>/job-outreach-kit**. Please open me again in that folder (it is in your home folder? In the folder window, press Cmd + Shift + H on a Mac, or type `%USERPROFILE%` in the address bar on Windows):
-   > - **Claude app:** in the **Code** tab, start a new session, click the folder button under the message box, choose **job-outreach-kit**, and type **continue**.
-   > - **Terminal:** type `/exit`, then `cd "<Base>/job-outreach-kit"` and `claude`, and type **continue**.
-   > - **Codex, Cursor, Gemini CLI, Grok Build:** open the **job-outreach-kit** folder (in a terminal: `cd` there, then start the assistant again) and type **Read AGENTS.md and start my onboarding.**
+   > - **Claude app:** quit the Claude app fully (Cmd + Q on a Mac; on Windows, close its window) and open it again. In the **Code** tab, start a new session, click the folder button under the message box, choose **job-outreach-kit**, and type **continue**.
+   > - **Terminal:** type `/exit`, open a new terminal window, then `cd "<Base>/job-outreach-kit"` and `claude`, and type **continue**.
+   > - **Codex, Cursor, Gemini CLI, Grok Build:** open the **job-outreach-kit** folder (in a terminal: a new window, `cd` there, then start the assistant) and type **Read AGENTS.md and start my onboarding.**
+   >
+   > Claude Code then asks whether to use the `playwright` server from this folder: approve it. That is the browser that fills in application forms.

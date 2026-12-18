@@ -72,7 +72,7 @@ from datetime import date, timedelta
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import ROOT, die, read_text, run
+from _common import ROOT, die, read_text, run, shown
 
 OUT = ROOT / "outreach"
 LOG_COLS = ["Date", "Company", "Role", "JD URL", "Apply channel", "CV",
@@ -102,30 +102,30 @@ def _parse_table(path, expected, lines):
     and its line, on a header, separator or row that is not as expected."""
     at = [i for i, l in enumerate(lines) if l.strip().startswith("|")]
     if len(at) < 2:
-        die(f"{path}: no table")
+        die(f"{shown(path)}: no table")
     head = [c.strip() for c in lines[at[0]].strip().strip("|").split("|")]
     if expected == FOLLOW_COLS and head == OLD_FOLLOW_COLS:
-        die(f"{path}: add a Role column after Company (each row's role exactly as in log.md), so a "
+        die(f"{shown(path)}: add a Role column after Company (each row's role exactly as in log.md), so a "
             f"reply or nudge for one role at a company is not taken for another")
     if head != expected:
-        die(f"{path} line {at[0] + 1}: header {head} != {expected}")
+        die(f"{shown(path)} line {at[0] + 1}: header {head} != {expected}")
     if not re.fullmatch(r"[|\s:\-]+", lines[at[1]]) or "-" not in lines[at[1]]:
-        die(f"{path}: the line under the header must be the |---|---| separator")
+        die(f"{shown(path)}: the line under the header must be the |---|---| separator")
     rows = []
     for n, i in enumerate(at[2:], start=3):
         cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
         if len(cells) != len(expected):
-            die(f"{path}: table row {n}: {len(cells)} cells, expected {len(expected)} "
+            die(f"{shown(path)}: table row {n}: {len(cells)} cells, expected {len(expected)} "
                 f"(a '|' inside a cell breaks the row)")
         if not any(cells):
-            die(f"{path}: table row {n} is empty: delete it")
+            die(f"{shown(path)}: table row {n} is empty: delete it")
         rows.append((i, cells))
     return rows
 
 
 def read_table(path, expected):
     if not path.exists():
-        die(f"{path} missing: run tracker.py init")
+        die(f"{shown(path)} missing: run tracker.py init")
     return [dict(zip(expected, cells)) for _, cells in _parse_table(path, expected, read_text(path).splitlines())]
 
 
@@ -136,7 +136,7 @@ class Table:
 
     def __init__(self, path, cols):
         if not path.exists():
-            die(f"{path} missing: run tracker.py init")
+            die(f"{shown(path)} missing: run tracker.py init")
         data = path.read_bytes()
         self.path, self.cols, self.changed = path, cols, False
         self.encoding = ("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else
@@ -159,7 +159,7 @@ class Table:
         body = line.rstrip("\r\n")
         end, inner = line[len(body):], body.strip()
         if not (inner.startswith("|") and inner.endswith("|")) or inner.startswith("||") or inner.endswith("||"):
-            die(f"{self.path} line {i + 1}: start and end the row with a single '|' so it can be edited")
+            die(f"{shown(self.path)} line {i + 1}: start and end the row with a single '|' so it can be edited")
         segs = inner[1:-1].split("|")
         lead = body[:len(body) - len(body.lstrip())]
         segs[c] = f" {value} " if value else " "
@@ -204,10 +204,10 @@ def init():
     for name, text in files:
         p = OUT / name
         if p.exists():
-            print(f"kept    {p}")
+            print(f"kept    {shown(p)}")
             continue
         p.write_text(text, encoding="utf-8")
-        print(f"created {p}")
+        print(f"created {shown(p)}")
 
 
 def safe(cell):
@@ -264,7 +264,7 @@ def recipients(a):
             continue
         # <side>_sent is "<date> <Message-ID>" (mail.py): only its leading date counts.
         m = re.match(r"\s*(\d{4}-\d{2}-\d{2})\b", meta.get(f"{side}_sent", ""))
-        sent = _day(m.group(1), f"{path} {side}_sent") if m else first
+        sent = _day(m.group(1), f"{shown(path)} {side}_sent") if m else first
         if address == "":
             state = ["no email: LinkedIn only"]
         elif sent:
@@ -318,7 +318,7 @@ def build(today=None):
                 r.get("Got back?", "No"), r.get("Reply date", ""), r.get("Reply from", ""),
                 r.get("Outcome", "Pending"), r.get("Notes", ""), hm[0], hm[1], rec[0], rec[1],
                 l["Apply channel"], l["Contacts"], l["Emails"], l["CV"], l["JD URL"], l["Folder"])])
-    print(f"wrote {out} ({len(apps)} rows)")
+    print(f"wrote {shown(out)} ({len(apps)} rows)")
 
 
 ORDER = ("overdue", "urgent", "answered", "waiting", "cold")
@@ -493,8 +493,8 @@ def due(today=None, apps=None):
             continue
         if a["closed_by"] == "reply" and NUDGE.match(r["Action"]):
             continue
-        when, shown = _trigger(r, f"followups.md Trigger ({r['Company']} / {r['Role']})")
-        row = {"App": a["id"], "Company": r["Company"], "Action": r["Action"], "Due": shown, "When": when}
+        when, due = _trigger(r, f"followups.md Trigger ({r['Company']} / {r['Role']})")
+        row = {"App": a["id"], "Company": r["Company"], "Action": r["Action"], "Due": due, "When": when}
         if NUDGE.match(r["Action"]) and a["heard"]:
             row.update(State="answered", Next=f"a reply came in: no nudge; mark it done (tracker.py followup "
                                               f"{a['id']} done --action \"{r['Action']}\")")

@@ -36,7 +36,7 @@ from pathlib import Path
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
 import jobs
-from _common import ROOT, NetError, die, run as run_script
+from _common import ROOT, NetError, die, run as run_script, shown
 
 OUT = ROOT / "outreach"
 JOBS = OUT / "jobs"
@@ -65,57 +65,57 @@ def check_watch(path, p):
     if w is None:
         return None
     if not isinstance(w, dict):
-        die(f'{path}: \'watch\' must be an object: {{"boards": [...], "title": ..., "location": ..., "days": 30}}')
+        die(f'{shown(path)}: \'watch\' must be an object: {{"boards": [...], "title": ..., "location": ..., "days": 30}}')
     if set(w) - KEYS:
-        die(f"{path}: unknown watch key(s) {sorted(set(w) - KEYS)}; allowed: {sorted(KEYS)}")
+        die(f"{shown(path)}: unknown watch key(s) {sorted(set(w) - KEYS)}; allowed: {sorted(KEYS)}")
     if not isinstance(w.get("boards"), list) or not w["boards"]:
-        die(f'{path}: watch.boards must be a non-empty list of board names such as "greenhouse:acme" '
+        die(f'{shown(path)}: watch.boards must be a non-empty list of board names such as "greenhouse:acme" '
             f'(jobs.py find "<company>" prints them)')
     boards = []
     for b in w["boards"]:
         if isinstance(b, dict):
             if set(b) - BOARD_KEYS or "board" not in b:
-                die(f'{path}: watch.boards entry {json.dumps(b)}: an object needs "board" and may have '
+                die(f'{shown(path)}: watch.boards entry {json.dumps(b)}: an object needs "board" and may have '
                     f'"search"; unknown key(s) {sorted(set(b) - BOARD_KEYS)}')
             name, search = b["board"], b.get("search", "")
         else:
             name, search = b, ""
         if not isinstance(name, str) or ":" not in name or name.strip().startswith("http"):
-            die(f"{path}: watch.boards: {json.dumps(name).replace(chr(34), chr(39))} is not a board name; write "
+            die(f"{shown(path)}: watch.boards: {json.dumps(name).replace(chr(34), chr(39))} is not a board name; write "
                 f"it as jobs.py detect prints it, such as greenhouse:acme")
         if not isinstance(search, str):
-            die(f"{path}: watch.boards: the search for {name} must be text")
+            die(f"{shown(path)}: watch.boards: the search for {name} must be text")
         ats, board = name.strip().split(":", 1)
         problem = jobs.board_problem(ats, board)
         if problem:
-            die(f"{path}: watch.boards: {problem}")
+            die(f"{shown(path)}: watch.boards: {problem}")
         if any((ats, board) == (a, bd) for a, bd, _ in boards):
-            die(f"{path}: watch.boards: {name} is listed twice")
+            die(f"{shown(path)}: watch.boards: {name} is listed twice")
         boards.append((ats, board, search.strip()))
     for key, required in (("title", True), ("location", False)):
         v = w.get(key, "")
         if not isinstance(v, str) or (required and not v.strip()):
-            die(f'{path}: watch.{key} must be a pattern of words, such as "product marketing|PMM"'
+            die(f'{shown(path)}: watch.{key} must be a pattern of words, such as "product marketing|PMM"'
                 + ("" if required else '; "" for anywhere'))
         try:
             re.compile(v)
         except re.error as e:
-            die(f"{path}: watch.{key} is not a valid pattern ({e}): '{v}'")
+            die(f"{shown(path)}: watch.{key} is not a valid pattern ({e}): '{v}'")
     days = w.get("days", 30)
     if not isinstance(days, int) or isinstance(days, bool) or not 1 <= days <= 365:
-        die(f"{path}: watch.days must be a whole number of days from 1 to 365, such as 30; it is {json.dumps(days)}")
+        die(f"{shown(path)}: watch.days must be a whole number of days from 1 to 365, such as 30; it is {json.dumps(days)}")
     return {"boards": boards, "title": w["title"], "location": w.get("location", ""), "days": days}
 
 
 def load_watchlist():
     if not PROFILE.exists():
-        die(f"{PROFILE} missing: finish onboarding first")
+        die(f"{shown(PROFILE)} missing: finish onboarding first")
     try:
         p = json.loads(PROFILE.read_text(encoding="utf-8-sig"))
     except ValueError as e:
-        die(f"{PROFILE}: not valid JSON ({e})")
+        die(f"{shown(PROFILE)}: not valid JSON ({e})")
     if not isinstance(p, dict):
-        die(f"{PROFILE}: must be a JSON object")
+        die(f"{shown(PROFILE)}: must be a JSON object")
     return check_watch(PROFILE, p)
 
 
@@ -125,11 +125,11 @@ def load_state():
     try:
         state = json.loads(STATE.read_text(encoding="utf-8"))
     except ValueError as e:
-        die(f"{STATE}: not valid JSON ({e}). It only remembers which postings were already shown: "
+        die(f"{shown(STATE)}: not valid JSON ({e}). It only remembers which postings were already shown: "
             f"delete it and the next run shows every matching posting again")
     if not isinstance(state, dict) or not isinstance(state.get("seen"), dict) or \
             not all(isinstance(v, dict) for v in state["seen"].values()):
-        die(f"{STATE}: not a watch state file (no 'seen' table). Delete it and the next run shows every "
+        die(f"{shown(STATE)}: not a watch state file (no 'seen' table). Delete it and the next run shows every "
             f"matching posting again")
     return state
 
@@ -149,7 +149,7 @@ def last_run(state):
     except ValueError:
         t = None
     if t is None or t.tzinfo is None:
-        die(f"{STATE}: last_run '{state['last_run']}' is not a time with its time zone. Delete the file and "
+        die(f"{shown(STATE)}: last_run '{state['last_run']}' is not a time with its time zone. Delete the file and "
             f"the next run shows every matching posting again")
     return t
 
@@ -179,7 +179,7 @@ def run(now=None, force=False):
     state = load_state()
     last = last_run(state)
     if last and last > now + timedelta(minutes=5):
-        die(f"{STATE}: the last run, {last.isoformat()}, is in the future. Check the computer's clock, "
+        die(f"{shown(STATE)}: the last run, {last.isoformat()}, is in the future. Check the computer's clock, "
             f"or delete the file and the next run shows every matching posting again")
     if last and now - last < MIN_GAP and not force:
         return [f"SKIP last run {ago(now - last)} ago; {len(waiting(state))} waiting to be scored "
@@ -225,7 +225,7 @@ def run(now=None, force=False):
     state["last"] = {"new": len(found), "read": read, "skipped": [k for k, _ in bad_boards]}
     save_state(state)
     lines[0] += f"; {len(waiting(state))} waiting to be scored in all"
-    return lines + [f"SAVED {report.relative_to(ROOT)}"]
+    return lines + [f"SAVED {shown(report)}"]
 
 
 def decided():

@@ -22,7 +22,7 @@ from datetime import date
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import die, run
+from _common import die, run, shown
 import tracker
 
 OUT = tracker.OUT / "board.html"
@@ -218,7 +218,7 @@ def main():
     if len(sys.argv) != 1:
         die(__doc__)
     out = build()
-    print(f"wrote {out}")
+    print(f"wrote {shown(out)}")
 
 
 if __name__ == "__main__":

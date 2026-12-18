@@ -30,7 +30,7 @@ from pathlib import Path
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import ROOT, die, read_text, run
+from _common import ROOT, die, read_text, run, shown
 
 USES = ("search_jobs", "read_people", "apply", "invites", "messages", "mailbox")
 DEFAULT_CAPS = {"search_jobs": 15, "read_people": 20, "apply": 10, "invites": 10, "messages": 10, "mailbox": 30}
@@ -42,34 +42,34 @@ def check_accounts(path, p):
     """Validate profile 'accounts' and 'account_caps'; called by validate.load_profile."""
     acc = p.setdefault("accounts", {})
     if not isinstance(acc, dict):
-        die(f"{path}: 'accounts' must map a site to its permissions, e.g. {{\"linkedin\": {{\"read_people\": true}}}}")
+        die(f"{shown(path)}: 'accounts' must map a site to its permissions, e.g. {{\"linkedin\": {{\"read_people\": true}}}}")
     for key in ("accounts", "account_caps"):  # site names match in any letter case
         block = p.get(key, {})
         if isinstance(block, dict):
             lower = {}
             for site, v in block.items():
                 if site.strip().lower() in lower:
-                    die(f"{path}: {key} lists '{site}' twice (sites match in any letter case)")
+                    die(f"{shown(path)}: {key} lists '{site}' twice (sites match in any letter case)")
                 lower[site.strip().lower()] = v
             p[key] = lower
     acc = p["accounts"]
     for site, perms in acc.items():
         if not isinstance(perms, dict):
-            die(f"{path}: accounts.{site} must be an object of use: true/false")
+            die(f"{shown(path)}: accounts.{site} must be an object of use: true/false")
         for use, v in perms.items():
             if use not in USES:
-                die(f"{path}: accounts.{site}.{use} is not a use; one of {', '.join(USES)}")
+                die(f"{shown(path)}: accounts.{site}.{use} is not a use; one of {', '.join(USES)}")
             if not isinstance(v, bool):
-                die(f"{path}: accounts.{site}.{use} must be true or false")
+                die(f"{shown(path)}: accounts.{site}.{use} must be true or false")
     caps = p.setdefault("account_caps", {})
     if not isinstance(caps, dict):
-        die(f"{path}: 'account_caps' must map a site to {{use: number}}")
+        die(f"{shown(path)}: 'account_caps' must map a site to {{use: number}}")
     for site, per in caps.items():
         if not isinstance(per, dict):
-            die(f"{path}: account_caps.{site} must be an object of use: number")
+            die(f"{shown(path)}: account_caps.{site} must be an object of use: number")
         for use, n in per.items():
             if use not in USES or not isinstance(n, int) or isinstance(n, bool) or n < 0:
-                die(f"{path}: account_caps.{site}.{use} must be a known use with a whole number")
+                die(f"{shown(path)}: account_caps.{site}.{use} must be a known use with a whole number")
 
 
 def site_key(site):

@@ -33,7 +33,7 @@ from pathlib import Path
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import ROOT, die, read_text, run
+from _common import ROOT, die, read_text, run, shown
 from triage import link_key, parse
 
 VERDICTS = ("apply", "maybe", "skip")
@@ -118,7 +118,7 @@ def label(a, folder):
             die("fit.py label <triage file> <row> <verdict>: the row is missing (A1, B3, D2)")
         p = folder / Path(a.target).name
         if not p.is_file():
-            die(f"{p} not found: give a triage list in {folder}")
+            die(f"{shown(p)} not found: give a triage list in {shown(folder)}")
         triage = p.name
         ref, r = find_row(parse(p), a.row)
         company, role, link = r["Company"], r["Role"], r["Link"]
@@ -147,7 +147,7 @@ def read_labels(path):
         if not s.startswith("|"):
             continue
         cells = [c.strip() for c in s.strip("|").split("|")]
-        where = f"{path}, line {n}"
+        where = f"{shown(path)}, line {n}"
         if not header:
             if cells != COLS:
                 die(f"{where}: the columns are {cells}; need {COLS}. Rewrite the header, or move the file aside "
@@ -175,7 +175,7 @@ def read_labels(path):
             die(f"{where}: Link '{r['Link'][:60]}' must be the posting's URL")
         rows.append(r)
     if not header:
-        die(f"{path}: no labels table found (fit.py label writes it)")
+        die(f"{shown(path)}: no labels table found (fit.py label writes it)")
     return rows
 
 
@@ -204,7 +204,7 @@ def main():
         die(__doc__)
     folder = Path(a.subdir or a.dir)
     if not folder.is_dir():
-        die(f"{folder} not found: the folder that holds the triage lists and fit-labels.md")
+        die(f"{shown(folder)} not found: the folder that holds the triage lists and fit-labels.md")
     if a.cmd == "label":
         if len(a.rest) == 1:
             a.row, a.verdict = None, a.rest[0]
@@ -262,7 +262,7 @@ def located(folder, path):
     names = sorted((p.name for p in folder.glob("triage-*.md")), reverse=True)
     out = []
     for r in latest.values():
-        where = f"{path}, line {r['_line']}"
+        where = f"{shown(path)}, line {r['_line']}"
         if r["Triage"] != "-":
             if not (folder / r["Triage"]).is_file():
                 die(f"{where}: triage list {folder / r['Triage']} not found. Put it back, or label that posting "
@@ -290,11 +290,11 @@ def pct(a, b):
 def report(folder):
     path = folder / "fit-labels.md"
     if not path.is_file():
-        die(f"{path} not found: no labels yet. Show the owner a triage list, ask which they would really apply "
+        die(f"{shown(path)} not found: no labels yet. Show the owner a triage list, ask which they would really apply "
             f"to, and record each answer with fit.py label (flow/find-jobs.md step 6)")
     labels, lists = located(folder, path)
     by_link = {link_key(r["Link"]): r for r in labels}
-    print(f"Fit report: {len(labels)} postings labelled, from {len(lists)} triage list(s) ({path})")
+    print(f"Fit report: {len(labels)} postings labelled, from {len(lists)} triage list(s) ({shown(path)})")
     if len(labels) < FEW:
         print(f"Fewer than {FEW} labels: too few to tell. Read the rows below, not the shares.")
     print()

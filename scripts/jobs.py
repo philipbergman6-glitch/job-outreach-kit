@@ -40,7 +40,7 @@ from pathlib import Path
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import NetError, company_key, die, http, run
+from _common import NetError, company_key, die, http, run, shown
 
 ATS = ("greenhouse", "lever", "ashby", "smartrecruiters", "workday", "comeet", "workable", "recruitee", "breezy",
        "personio", "rippling")
@@ -597,7 +597,7 @@ SMALL_BOARD = 5
 def registry():
     """[(name, ats, board)] from the vendored employer registry (CC BY 4.0, THIRD_PARTY_NOTICES.md)."""
     if not REGISTRY.is_file():
-        die(f"{REGISTRY} is missing: restore it from git (git checkout -- scripts/data)")
+        die(f"{shown(REGISTRY)} is missing: restore it from git (git checkout -- scripts/data)")
     out, header = [], True
     for line in REGISTRY.read_text(encoding="utf-8").splitlines():
         if header and line.startswith("# "):

@@ -4,7 +4,7 @@ import re
 import sys
 import unicodedata
 import urllib.request
-from pathlib import Path
+from pathlib import Path, PurePath
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +38,23 @@ def run(main):
             f"Rerun with KIT_DEBUG=1 for details")
 
 
+def shown(path, root=None):
+    """A path as a message names it: a file in the kit relative to the kit, with forward slashes, the
+    way the docs write it (outreach/acme/messages.md, on Windows too); a relative path with forward
+    slashes; a path outside the kit whole, since only that says where it is."""
+    root = ROOT if root is None else root
+    p = path if isinstance(path, PurePath) else Path(path)
+    if not p.is_absolute():
+        return p.as_posix()
+    tries = [p] + ([p.resolve()] if isinstance(p, Path) else [])
+    for t in tries:
+        try:
+            return t.relative_to(root).as_posix()
+        except ValueError:
+            pass
+    return str(p)
+
+
 def read_text(path, export=False, keep_newlines=False):
     """A text file's contents, line ends as '\n' (Windows saves '\r\n', which a '$' in a pattern
     does not match) unless keep_newlines. UTF-8 (with or without a byte-order mark) always; UTF-16
@@ -65,7 +82,7 @@ def _decode(p, export):
                 return data.decode("cp1252")
             except UnicodeDecodeError:
                 pass
-    die(f"{p} is not UTF-8 text{where}. Open it in a text editor and save it again as UTF-8: "
+    die(f"{shown(p)} is not UTF-8 text{where}. Open it in a text editor and save it again as UTF-8: "
         f"Notepad: File > Save as > Encoding: UTF-8; TextEdit: Format > Make Plain Text, then save with "
         f"Unicode (UTF-8); Excel: File > Save as > CSV UTF-8 (Comma delimited)")
 

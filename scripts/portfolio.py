@@ -35,7 +35,7 @@ from pathlib import Path
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import die, run
+from _common import die, run, shown
 
 
 ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -87,30 +87,30 @@ def load_catalog(path, p):
     hooks = p.get("hooks")
     if cat is None:
         if not isinstance(hooks, list) or not hooks:
-            die(f"{path}: 'portfolio' must be a non-empty list of projects (portfolio.py --help shows an entry)")
+            die(f"{shown(path)}: 'portfolio' must be a non-empty list of projects (portfolio.py --help shows an entry)")
         if not all(isinstance(h, str) and h.strip() for h in hooks):
-            die(f"{path}: 'hooks' must be a list of names")
+            die(f"{shown(path)}: 'hooks' must be a list of names")
         p["portfolio"], p["_catalog"] = [], False
         return
     if not isinstance(cat, list) or not cat:
-        die(f"{path}: 'portfolio' must be a non-empty list of projects (portfolio.py --help shows an entry)")
+        die(f"{shown(path)}: 'portfolio' must be a non-empty list of projects (portfolio.py --help shows an entry)")
     seen = {"id": set(), "name": set()}
     for i, e in enumerate(cat):
         bad = _entry_problem(i, e)
         if bad:
-            die(f"{path}: {bad}")
+            die(f"{shown(path)}: {bad}")
         for k, v in (("id", e["id"]), ("name", e["name"].strip().casefold())):
             if v in seen[k]:
-                die(f"{path}: portfolio {k} '{e[k]}' is used twice: each entry needs its own")
+                die(f"{shown(path)}: portfolio {k} '{e[k]}' is used twice: each entry needs its own")
             seen[k].add(v)
     names = [e["name"] for e in cat]
     if hooks is not None:
         if not isinstance(hooks, list):
-            die(f"{path}: 'hooks' must be a list of names; the hook names now come from 'portfolio', "
+            die(f"{shown(path)}: 'hooks' must be a list of names; the hook names now come from 'portfolio', "
                 f"so remove 'hooks'")
         extra = [h for h in hooks if h not in names]
         if extra:
-            die(f"{path}: 'hooks' lists '{extra[0]}', which no portfolio entry is named: the hook names "
+            die(f"{shown(path)}: 'hooks' lists '{extra[0]}', which no portfolio entry is named: the hook names "
                 f"now come from 'portfolio', so remove 'hooks'")
     p["hooks"], p["_catalog"] = names, True
 
@@ -196,7 +196,7 @@ def profile(path=None):
 
 
 def no_catalog(p):
-    return (f"{p['_path']} has no portfolio catalog yet, only hook names ({', '.join(p['hooks'])}): run "
+    return (f"{shown(p['_path'])} has no portfolio catalog yet, only hook names ({', '.join(p['hooks'])}): run "
             f"`python3 scripts/portfolio.py migrate`, fill in what it leaves open with the owner, and put "
             f"the entries in profile.json as \"portfolio\" in place of \"hooks\"")
 
@@ -257,9 +257,8 @@ def posting_path(arg):
     for t in tried:
         if t.is_file():
             return t
-    die(f"no saved posting for '{arg}': looked for " + ", ".join(str(t.relative_to(ROOT)) if t.is_absolute()
-        and ROOT in t.parents else str(t) for t in tried) + ". Save the posting's full text first "
-        "(flow/apply.md step 0.2 writes jd.md)")
+    die(f"no saved posting for '{arg}': looked for " + ", ".join(shown(t) for t in tried) + ". Save the posting's "
+        "full text first (flow/apply.md step 0.2 writes jd.md)")
 
 
 def _heading(line):
@@ -355,7 +354,7 @@ def cmd_rank(p, arg, top=2):
     lines = posting_lines(read_text(path))
     ranked = sorted(((score(e, lines), i, e) for i, e in enumerate(p["portfolio"])),
                     key=lambda r: (-r[0][0], r[1]))
-    print(f"RANK  {path.relative_to(ROOT) if ROOT in path.resolve().parents else path}")
+    print(f"RANK  {shown(path)}")
     for n, ((points, hits), _, e) in enumerate(ranked, 1):
         if not hits:
             print(f"{n}. {e['id']}  {e['name']}  0 points: no posting words matched")

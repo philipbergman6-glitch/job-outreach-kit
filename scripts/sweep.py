@@ -30,7 +30,7 @@ from datetime import date, datetime, time, timedelta, timezone
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import ROOT, die, run
+from _common import ROOT, die, run, shown
 
 OUT = ROOT / "outreach"
 LAST = OUT / "sweep-last.txt"
@@ -53,24 +53,24 @@ def _parse(path):
             return datetime.combine(date.fromisoformat(text), time()).astimezone().astimezone(timezone.utc)
         t = datetime.fromisoformat(text)
     except ValueError:
-        die(f"{path}: '{text}' is not a date or an ISO-8601 time. Fix it, or delete the file to look back "
+        die(f"{shown(path)}: '{text}' is not a date or an ISO-8601 time. Fix it, or delete the file to look back "
             f"{FIRST_LOOK_BACK.days} days")
     if t.tzinfo is None:
-        die(f"{path}: '{text}' has no timezone: write it as 2026-11-20T09:00:00+00:00")
+        die(f"{shown(path)}: '{text}' has no timezone: write it as 2026-11-20T09:00:00+00:00")
     return t.astimezone(timezone.utc)
 
 
 def skip_senders():
     """profile.json -> sweep.skip_senders as Gmail from: terms (an @domain loses its @)."""
     if not PROFILE.exists():
-        die(f"{PROFILE} missing: finish onboarding first")
+        die(f"{shown(PROFILE)} missing: finish onboarding first")
     try:
         prof = json.loads(PROFILE.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as e:
-        die(f"{PROFILE}: not valid JSON ({e})")
+        die(f"{shown(PROFILE)}: not valid JSON ({e})")
     got = (prof.get("sweep") or {}).get("skip_senders", []) if isinstance(prof.get("sweep", {}), dict) else None
     if not isinstance(got, list) or not all(isinstance(s, str) and SENDER.fullmatch(s.strip()) for s in got):
-        die(f"{PROFILE}: sweep.skip_senders must be a list of addresses or @domains, such as "
+        die(f"{shown(PROFILE)}: sweep.skip_senders must be a list of addresses or @domains, such as "
             f'["alerts@jobs.example.com", "@news.example.org"]; it is {json.dumps(got)}')
     return [s.strip().lstrip("@") for s in got]
 
@@ -86,7 +86,7 @@ def begin(force=False, now=None):
                     f"(outreach/.sweep-started); --force to sweep anyway"]
     last = _parse(LAST) if LAST.exists() else now - FIRST_LOOK_BACK
     if last > now:
-        die(f"{LAST}: the last sweep, {last.isoformat()}, is in the future. Fix the file or delete it")
+        die(f"{shown(LAST)}: the last sweep, {last.isoformat()}, is in the future. Fix the file or delete it")
     if now - last < MIN_GAP and not force:
         return [f"SKIP last sweep {int((now - last).total_seconds() // 60)} min ago; --force to sweep anyway"]
     OUT.mkdir(exist_ok=True)

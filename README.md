@@ -32,15 +32,15 @@ People changing careers, or applying in two languages, should expect the second 
 
 ## Start
 
-Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up https://github.com/philipbergman6-glitch/job-outreach-kit on my computer: follow "Set up for an AI assistant" in its README.** It puts the kit in a folder named `job-outreach-kit` in your Documents (in your home folder when Documents syncs to iCloud or OneDrive), installs Python and Node.js if they are missing, tells you where, and asks you to open it again in that folder and type **continue**; onboarding starts there.
+Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up the job outreach kit on my computer: print https://raw.githubusercontent.com/philipbergman6-glitch/job-outreach-kit/main/README.md with curl (curl.exe on Windows) and follow its "Set up for an AI assistant".** It puts the kit in a folder named `job-outreach-kit` in your Documents (in your home folder when Documents syncs to iCloud or OneDrive), installs Python and Node.js if they are missing, tells you where, and asks you to open it again in that folder and type **continue**; onboarding starts there.
 
-By hand instead: click the green **Code** button on this page, then **Download ZIP**, unzip it into Documents (or your home folder, if Documents syncs to the cloud), open the folder in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
+By hand instead: click the green **Code** button on this page, then **Download ZIP**, and unzip it into Documents (or your home folder, if Documents syncs to the cloud). It unpacks to `job-outreach-kit-main` (on Windows, Extract All puts that inside a second folder of the same name): rename the one that contains `AGENTS.md` to `job-outreach-kit`, open it in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
 
 ### Other assistants
 
-Every assistant below reads the same instructions (`AGENTS.md`); the kit behaves the same in each.
+Every assistant below reads the same instructions (`AGENTS.md`).
 
-- **Codex, Cursor, Gemini CLI:** paste the sentence above, as in Claude Code.
+- **Codex, Cursor, Gemini CLI:** paste the sentence above, as in Claude Code. Codex opens a folder without git read-only: switch to Auto with `/permissions`; it then asks before each command that needs the network (job sites, mail): approve.
 - **Grok Build** (xAI's terminal agent, `grok`): open a terminal, run `grok`, paste the sentence above. It reads `AGENTS.md` by itself. Use a current version: builds from before 13 July 2026 uploaded whole project folders to xAI. Your personal files and `.env` (where the app password lives) are excluded from git, which keeps them out of such an upload.
 - **Grok Bot** (xAI's bots with their own cloud computer): the kit runs on the bot's computer, not yours, and your files stay there between chats. Send your bot this once, then save it as a skill:
   > Clone https://github.com/philipbergman6-glitch/job-outreach-kit into a folder named job-outreach-kit on your computer. From now on, for anything about my job search, work inside that folder and follow its AGENTS.md exactly. Start my onboarding.
@@ -80,23 +80,25 @@ What leaves your computer while it works: your AI assistant's provider sees what
 
 ## Set up for an AI assistant
 
-For the assistant the owner pasted the sentence to. Run each command yourself; tell the owner in plain words what happened.
+For the assistant the owner pasted the sentence to. Run each command yourself; tell the owner in plain words what happened. Windows commands here are PowerShell: run them in your PowerShell tool; a bash shell only (Git Bash) → `powershell -NoProfile -Command '…'`.
 
 1. `echo "cloud=$CLAUDE_CODE_REMOTE"` prints `cloud=true` → you are not on the owner's computer: stop, and tell them to start a new session in the Claude app's **Code** tab with their own computer chosen under **Local**, and paste the sentence there.
 2. Pick `<Base>`, the folder the kit goes in, and write it below as a full path (`~` does not expand inside quotes): Documents, unless it syncs to the cloud (which would upload the owner's CV and mail password); then the home folder.
-   - macOS: `~/Documents`. Synced when `xattr -p com.apple.icloud.desktop ~/Documents` prints a value or `~/Library/Mobile Documents/com~apple~CloudDocs/Documents` exists → `~`.
-   - Windows: PowerShell `[Environment]::GetFolderPath('MyDocuments')`. The path contains `OneDrive` → `$HOME` (`%USERPROFILE%`).
+   - macOS: `~/Documents`. Synced when `xattr -p com.apple.icloud.desktop ~/Documents` prints a value or `~/Library/Mobile Documents/com~apple~CloudDocs/Documents` exists → `~`. The first look may ask whether the app may access files in the Documents folder: tell the owner to click **Allow** (clicked no → System Settings → Privacy & Security → Files & Folders).
+   - Windows: PowerShell `[Environment]::GetFolderPath("MyDocuments")`. The path contains `OneDrive` → `$HOME` (`%USERPROFILE%`).
    - Linux: `~/Documents` if it exists, else `~`.
 
    `<Base>/job-outreach-kit` holding `AGENTS.md` → it is the owner's kit: use it (a newer version wanted → § Updating) and go to step 4. That folder without `AGENTS.md`, or a `<Base>/job-outreach-kit-main` → stop and ask the owner. You never overwrite or move a folder of theirs.
-3. `git --version` works → `git clone https://github.com/philipbergman6-glitch/job-outreach-kit "<Base>/job-outreach-kit"`. Else download the ZIP; it unpacks to `job-outreach-kit-main`, renamed here:
+3. macOS: `xcode-select -p` fails → `xcode-select --install` first: one dialog, the owner clicks Install, and you wait until `xcode-select -p` works (a few minutes). It brings git and Python 3.9; running either before it would open that dialog once per tool. Then `git --version` works → `git clone https://github.com/philipbergman6-glitch/job-outreach-kit "<Base>/job-outreach-kit"`. Else download the ZIP; it unpacks to `job-outreach-kit-main`, renamed here:
    - macOS, Linux: `cd "<Base>" && curl -fL -o job-outreach-kit.zip https://github.com/philipbergman6-glitch/job-outreach-kit/archive/refs/heads/main.zip && unzip -q job-outreach-kit.zip && mv job-outreach-kit-main job-outreach-kit && rm job-outreach-kit.zip`
    - Windows PowerShell: `cd "<Base>"; Invoke-WebRequest -UseBasicParsing -Uri https://github.com/philipbergman6-glitch/job-outreach-kit/archive/refs/heads/main.zip -OutFile job-outreach-kit.zip; Expand-Archive job-outreach-kit.zip -DestinationPath .; Rename-Item job-outreach-kit-main job-outreach-kit; Remove-Item job-outreach-kit.zip`
 
    Then `AGENTS.md` and `.claude/settings.json` must be inside `<Base>/job-outreach-kit`; a failed command or a missing file → stop and tell the owner which.
 4. Install what the kit needs now, so step 5's reopen is the only restart and also loads the kit's browser. Run each command yourself; the owner clicks through only an installer you cannot run.
    - **Python:** `python3 --version`, else `python --version`, else `py -3 --version` shows 3.9 or newer → nothing to do. Else install it as `<Base>/job-outreach-kit/flow/tools.md` § Python setup says; step 5's reopen replaces its "close and reopen".
-   - **Node.js** (the browser tool needs it): `node --version` works → nothing to do. Else macOS with Homebrew (`brew --version` works): `brew install node`; Windows: `winget install -e --id OpenJS.NodeJS.LTS` (Windows may ask the owner to allow changes: Yes). No Homebrew or `winget`, or it fails → the owner downloads the LTS installer from `nodejs.org` and clicks through it with the defaults.
+   - **Node.js** (the browser tool needs it): `node --version` works → nothing to do. Else macOS with Homebrew (`brew --version` works): `brew install node`; without: `v=$(curl -fsSL https://nodejs.org/dist/index.json | python3 -c "import json,sys; print(next(r['version'] for r in json.load(sys.stdin) if r['lts']))") && curl -fL -o ~/Downloads/node-$v.pkg https://nodejs.org/dist/$v/node-$v.pkg && open ~/Downloads/node-$v.pkg`, and the owner clicks through the installer; Windows: `winget install -e --id OpenJS.NodeJS.LTS` (Windows may ask the owner to allow changes: Yes). No `winget`, or a command fails → the owner downloads the LTS installer from `nodejs.org` and clicks through it with the defaults.
+   - **Google Chrome** (the browser tool drives it): `/Applications/Google Chrome.app` on macOS, or `Google\Chrome\Application\chrome.exe` under `$env:LOCALAPPDATA`, `$env:ProgramFiles` or `${env:ProgramFiles(x86)}` on Windows → nothing to do. Else macOS with Homebrew: `brew install --cask google-chrome`; without: `curl -fL -o ~/Downloads/googlechrome.dmg https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg && open ~/Downloads/googlechrome.dmg`, and the owner drags Chrome onto Applications; Windows: `winget install -e --id Google.Chrome`. It fails → the owner installs it from `google.com/chrome`.
+   - **The browser in other assistants** (Claude Code loads it from `.mcp.json`): Codex: `codex mcp add playwright -- npx @playwright/mcp@0.0.87`. Gemini CLI reads `.gemini/settings.json` and Cursor `.cursor/mcp.json` from the kit's folder: in Gemini the owner trusts the folder when asked; in Cursor, `playwright` missing from its tools → turn it on in its MCP settings.
 
    Still missing after that → tell the owner which, and go on: onboarding step 1 checks again.
 5. Do not start onboarding in this session: the kit's safeguards load only in a session started in its folder (in Claude Code, `.claude/settings.json` blocks the Gmail connector's send, reply and forward, and reading `.env`). Tell the owner, in their language, with the real `<Base>`:

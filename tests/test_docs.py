@@ -621,13 +621,19 @@ class Bootstrap(unittest.TestCase):
     ZIP_URL = REPO_URL + "/archive/refs/heads/main.zip"
     HEADING = "Set up for an AI assistant"
 
+    RAW_README = "https://raw.githubusercontent.com/philipbergman6-glitch/job-outreach-kit/main/README.md"
+
     def test_start_leads_with_the_sentence_to_paste(self):
+        """A web-page reader summarizes and quotes at most a short span, so the long setup commands would
+        not survive it; curl prints the raw README whole, in one shell output."""
         start = section(read("README.md"), "Start")
         first = next(l for l in start.splitlines() if l.strip())
-        self.assertIn(self.REPO_URL, first)
-        self.assertIn(self.HEADING, first)
-        self.assertIn("on my computer", first)
+        for word in (self.RAW_README, "curl", "curl.exe", self.HEADING, "on my computer"):
+            self.assertIn(word, first)
         self.assertIn("Download ZIP", start)
+        for word in ("`job-outreach-kit-main`", "Extract All", "contains `AGENTS.md` to `job-outreach-kit`"):
+            self.assertIn(word, start)
+        self.assertLess(len(read("README.md")), 30000)
 
     def test_setup_section_gets_the_kit_without_overwriting(self):
         setup = section(read("README.md"), self.HEADING)
@@ -681,7 +687,7 @@ class BrowserSetup(unittest.TestCase):
         server = json.loads(read(".mcp.json"))["mcpServers"]["playwright"]
         self.assertEqual(server["type"], "stdio")
         self.assertEqual(server["command"], "npx")
-        self.assertIn("@playwright/mcp@latest", server["args"])
+        self.assertRegex(server["args"][0], r"^@playwright/mcp@\d+\.\d+\.\d+$")
         self.assertFalse([a for a in server["args"] if "headless" in a])
 
     INSTALL = ("`brew --version`", "`brew install node`", "`winget install -e --id OpenJS.NodeJS.LTS`", "`nodejs.org`")
@@ -695,7 +701,7 @@ class BrowserSetup(unittest.TestCase):
     def test_fast_path_verifies_and_falls_back(self):
         fast = section(read("flow/tools.md"), "Claude Code fast path")
         for word in ("`.mcp.json`", "`node --version`", "§ Set up for an AI assistant", "quits it fully", "approves it",
-                     "`claude mcp add playwright -- npx @playwright/mcp@latest`", "sign-ins per kit folder"):
+                     "`claude mcp add playwright -- npx @playwright/mcp@", "sign-ins per kit folder"):
             self.assertIn(word, fast)
         for word in self.INSTALL:
             self.assertNotIn(word, fast)
@@ -783,3 +789,118 @@ class CvLayoutLine(unittest.TestCase):
         cv = line.split("`cv.py`")[1].split("`hunter.py`")[0]
         for word in ("headless", "@page"):
             self.assertIn(word, cv)
+
+
+class PinnedBrowserTool(unittest.TestCase):
+    """Every assistant runs the same tested Playwright MCP release, never @latest; one place says how to bump it."""
+    PIN = re.compile(r"@playwright/mcp@([0-9A-Za-z.\-]+)")
+
+    def pinned(self):
+        args = json.loads(read(".mcp.json"))["mcpServers"]["playwright"]["args"]
+        version = self.PIN.search(" ".join(args)).group(1)
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        return version
+
+    def test_every_mention_holds_the_pinned_version(self):
+        version = self.pinned()
+        files = [p for p in REPO.rglob("*") if p.is_file() and p.suffix in (".md", ".json")
+                 and ".git" not in p.parts and "profile" not in p.parts and "outreach" not in p.parts]
+        seen = {}
+        for p in files:
+            for v in self.PIN.findall(p.read_text(encoding="utf-8")):
+                seen.setdefault(v, []).append(str(p.relative_to(REPO)))
+        self.assertEqual(set(seen), {version}, seen)
+
+    def test_tools_md_says_how_to_bump_it(self):
+        notes = section(read("flow/tools.md"), "Browser notes")
+        for word in ("npm view @playwright/mcp version", "tests/test_docs.py"):
+            self.assertIn(word, notes)
+
+
+class ChromeForTheBrowserTool(unittest.TestCase):
+    """Playwright MCP drives Google Chrome by default and fails without it, so setup installs Chrome;
+    tools.md maps the error to that one install step."""
+    INSTALL = ("`brew install --cask google-chrome`", "`winget install -e --id Google.Chrome`",
+               "https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg", "`google.com/chrome`")
+
+    def test_setup_installs_chrome_before_the_reopen(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in self.INSTALL + ("/Applications/Google Chrome.app", r"Google\Chrome\Application\chrome.exe"):
+            self.assertIn(word, setup)
+        self.assertLess(setup.index("google-chrome"), setup.index("Do not start onboarding"))
+
+    def test_tools_md_points_the_missing_chrome_error_at_setup(self):
+        tools = read("flow/tools.md")
+        fast = section(tools, "Claude Code fast path")
+        self.assertIn("Chromium distribution 'chrome' is not found", fast)
+        pdf = next(l for l in tools.splitlines() if l.startswith("| Print a PDF |"))
+        for text in (fast, pdf):
+            self.assertIn("step 4", text)
+            for word in self.INSTALL:
+                self.assertNotIn(word, text)
+
+
+class FreshMacSetup(unittest.TestCase):
+    """On a new Mac, git and python3 are stubs that each open the developer-tools dialog; setup checks with
+    xcode-select -p and installs once. Node.js without Homebrew comes from nodejs.org's own LTS installer."""
+
+    def test_developer_tools_are_installed_once_before_git(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in ("`xcode-select -p`", "`xcode-select --install`", "git and Python 3.9"):
+            self.assertIn(word, setup)
+        self.assertLess(setup.index("`xcode-select --install`"), setup.index("`git --version`"))
+        macos = next(l for l in section(read("flow/tools.md"), "Python setup").splitlines() if "**macOS**" in l)
+        self.assertIn("step 3", macos)
+        self.assertNotIn("xcode-select --install", macos)
+
+    def test_node_without_homebrew_downloads_the_lts_installer(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in ("https://nodejs.org/dist/index.json", "https://nodejs.org/dist/$v/node-$v.pkg", "open ~/Downloads/node-$v.pkg"):
+            self.assertIn(word, setup)
+
+
+class SetupDialogsAndShells(unittest.TestCase):
+    """macOS asks once before an app reads Documents; Claude Code on Windows may run commands in Git Bash,
+    so PowerShell lines carry only double quotes and can be wrapped in single ones."""
+
+    def test_step_two_warns_of_the_documents_dialog(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        step2 = setup[setup.index("2. "):setup.index("3. ")]
+        for word in ("Documents", "**Allow**", "Files & Folders"):
+            self.assertIn(word, step2)
+
+    def test_powershell_lines_survive_a_bash_wrap(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        self.assertIn("`powershell -NoProfile -Command '…'`", setup)
+        ps = [c for c in re.findall(r"`([^`]+)`", setup)
+              if any(k in c for k in ("$env:", "Invoke-WebRequest", "GetFolderPath", "Test-Path"))]
+        self.assertTrue(ps)
+        for cmd in ps:
+            self.assertNotIn("'", cmd)
+
+
+class OtherAssistantsGetTheBrowser(unittest.TestCase):
+    """.mcp.json is read by Claude Code only: Cursor and Gemini CLI get their own project files with the same
+    server, Codex a command run at setup. Codex keeps the network off for commands until the owner approves."""
+    FILES = (".cursor/mcp.json", ".gemini/settings.json")
+
+    def test_project_files_run_the_same_server(self):
+        args = json.loads(read(".mcp.json"))["mcpServers"]["playwright"]["args"]
+        for rel in self.FILES:
+            server = json.loads(read(rel))["mcpServers"]["playwright"]
+            self.assertEqual((server["command"], server["args"]), ("npx", args), rel)
+
+    def test_setup_adds_codex_and_points_at_the_files(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        self.assertIn("`codex mcp add playwright -- npx @playwright/mcp@", setup)
+        for word in self.FILES + ("trust",):
+            self.assertIn(word, setup)
+        self.assertLess(setup.index("codex mcp add"), setup.index("Do not start onboarding"))
+
+    def test_other_assistants_names_codex_permissions_and_the_browser_row_points_at_setup(self):
+        other = section(read("README.md"), "Other assistants")
+        for word in ("/permissions", "network"):
+            self.assertIn(word, other)
+        self.assertNotIn("behaves the same", other)
+        row = next(l for l in read("flow/tools.md").splitlines() if l.startswith("| Drive a browser |"))
+        self.assertIn("step 4", row)

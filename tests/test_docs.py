@@ -185,27 +185,49 @@ class SendRoutes(unittest.TestCase):
 
 class ConnectorSendBan(unittest.TestCase):
     """A mail connector's send functions stay unused; in Claude Code the settings file blocks
-    them, while drafts stay allowed. Other assistants rely on the rule alone."""
+    them, while drafts stay allowed. Other assistants rely on the rule alone.
+
+    The deny rules are tool-name globs (code.claude.com/docs/en/permissions § Tool name wildcards:
+    "Deny and ask rules also accept glob patterns in the tool-name position"), so a send tool added
+    later under another name is denied too. The Claude Gmail connector seen on 2026-12-18 had no
+    send tool at all: create_draft, update_draft, delete_draft, get_draft, list_drafts,
+    search_threads, get_thread, get_message, download_gmail_attachment and label, spam and trash
+    tools. Globs match case-sensitively (seen live 2026-12-18: a deny `mcp__*MAIL*__*drafts*` left
+    list_drafts working), so each verb is denied in both cases."""
 
     SEND = ("mcp__claude_ai_Gmail__send_message", "mcp__claude_ai_Gmail__reply",
-            "mcp__claude_ai_Gmail__forward")
-    DRAFT = ("mcp__claude_ai_Gmail__create_draft", "mcp__claude_ai_Gmail__update_draft")
+            "mcp__claude_ai_Gmail__forward", "mcp__claude_ai_Gmail__send_draft",
+            "mcp__claude_ai_Gmail__reply_all", "mcp__gmail__send_email", "mcp__gmail__sendEmail",
+            "mcp__email__reply_to_message", "mcp__claude_ai_Gmail__forward_thread",
+            "mcp__Mail__SendEmail", "mcp__email__ReplyAll", "mcp__gmail__ForwardMessage")
+    KEEP = ("mcp__claude_ai_Gmail__create_draft", "mcp__claude_ai_Gmail__update_draft",
+            "mcp__claude_ai_Gmail__delete_draft", "mcp__claude_ai_Gmail__get_draft",
+            "mcp__claude_ai_Gmail__list_drafts", "mcp__claude_ai_Gmail__search_threads",
+            "mcp__claude_ai_Gmail__get_thread", "mcp__claude_ai_Gmail__get_message",
+            "mcp__claude_ai_Gmail__download_gmail_attachment", "mcp__playwright__browser_navigate",
+            "mcp__playwright__browser_fill_form", "mcp__playwright__browser_click")
+    DRAFT = KEEP[:2]
+
+    def settings(self):
+        return json.loads(read(".claude/settings.json"))["permissions"]
 
     def deny(self):
-        return json.loads(read(".claude/settings.json"))["permissions"]["deny"]
+        return self.settings()["deny"]
+
+    def blocked_by(self, tool, rules):
+        import fnmatch
+        return [r for r in rules if r.startswith("mcp__") and fnmatch.fnmatchcase(tool, r)]
 
     def test_settings_deny_the_gmail_connector_send_tools(self):
         for tool in self.SEND:
-            self.assertIn(tool, self.deny())
+            self.assertTrue(self.blocked_by(tool, self.deny()), tool)
 
-    def test_settings_keep_drafts_allowed(self):
-        settings = json.loads(read(".claude/settings.json"))
-        blocked = settings["permissions"]["deny"] + settings["permissions"].get("ask", [])
-        def covers(rule, tool):
-            server = tool.rsplit("__", 1)[0]
-            return rule in (tool, server) or (rule.endswith("*") and tool.startswith(rule[:-1]))
+    def test_settings_keep_drafts_reading_and_the_browser_allowed(self):
+        p = self.settings()
+        for tool in self.KEEP:
+            self.assertEqual(self.blocked_by(tool, p["deny"] + p.get("ask", [])), [], tool)
         for tool in self.DRAFT:
-            self.assertEqual([r for r in blocked if covers(r, tool)], [], tool)
+            self.assertIn(tool, p["allow"])
 
     def test_tools_md_says_other_assistants_rely_on_the_rule(self):
         tools = read("flow/tools.md")

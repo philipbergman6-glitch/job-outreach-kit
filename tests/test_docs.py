@@ -769,3 +769,23 @@ class FreshMacSetup(unittest.TestCase):
         setup = section(read("README.md"), "Set up for an AI assistant")
         for word in ("https://nodejs.org/dist/index.json", "https://nodejs.org/dist/$v/node-$v.pkg", "open ~/Downloads/node-$v.pkg"):
             self.assertIn(word, setup)
+
+
+class SetupDialogsAndShells(unittest.TestCase):
+    """macOS asks once before an app reads Documents; Claude Code on Windows may run commands in Git Bash,
+    so PowerShell lines carry only double quotes and can be wrapped in single ones."""
+
+    def test_step_two_warns_of_the_documents_dialog(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        step2 = setup[setup.index("2. "):setup.index("3. ")]
+        for word in ("Documents", "**Allow**", "Files & Folders"):
+            self.assertIn(word, step2)
+
+    def test_powershell_lines_survive_a_bash_wrap(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        self.assertIn("`powershell -NoProfile -Command '…'`", setup)
+        ps = [c for c in re.findall(r"`([^`]+)`", setup)
+              if any(k in c for k in ("$env:", "Invoke-WebRequest", "GetFolderPath", "Test-Path"))]
+        self.assertTrue(ps)
+        for cmd in ps:
+            self.assertNotIn("'", cmd)

@@ -80,12 +80,12 @@ What leaves your computer while it works: your AI assistant's provider sees what
 
 ## Set up for an AI assistant
 
-For the assistant the owner pasted the sentence to. Run each command yourself; tell the owner in plain words what happened.
+For the assistant the owner pasted the sentence to. Run each command yourself; tell the owner in plain words what happened. Windows commands here are PowerShell: run them in your PowerShell tool; a bash shell only (Git Bash) → `powershell -NoProfile -Command '…'`.
 
 1. `echo "cloud=$CLAUDE_CODE_REMOTE"` prints `cloud=true` → you are not on the owner's computer: stop, and tell them to start a new session in the Claude app's **Code** tab with their own computer chosen under **Local**, and paste the sentence there.
 2. Pick `<Base>`, the folder the kit goes in, and write it below as a full path (`~` does not expand inside quotes): Documents, unless it syncs to the cloud (which would upload the owner's CV and mail password); then the home folder.
-   - macOS: `~/Documents`. Synced when `xattr -p com.apple.icloud.desktop ~/Documents` prints a value or `~/Library/Mobile Documents/com~apple~CloudDocs/Documents` exists → `~`.
-   - Windows: PowerShell `[Environment]::GetFolderPath('MyDocuments')`. The path contains `OneDrive` → `$HOME` (`%USERPROFILE%`).
+   - macOS: `~/Documents`. Synced when `xattr -p com.apple.icloud.desktop ~/Documents` prints a value or `~/Library/Mobile Documents/com~apple~CloudDocs/Documents` exists → `~`. The first look may ask whether the app may access files in the Documents folder: tell the owner to click **Allow** (clicked no → System Settings → Privacy & Security → Files & Folders).
+   - Windows: PowerShell `[Environment]::GetFolderPath("MyDocuments")`. The path contains `OneDrive` → `$HOME` (`%USERPROFILE%`).
    - Linux: `~/Documents` if it exists, else `~`.
 
    `<Base>/job-outreach-kit` holding `AGENTS.md` → it is the owner's kit: use it (a newer version wanted → § Updating) and go to step 4. That folder without `AGENTS.md`, or a `<Base>/job-outreach-kit-main` → stop and ask the owner. You never overwrite or move a folder of theirs.

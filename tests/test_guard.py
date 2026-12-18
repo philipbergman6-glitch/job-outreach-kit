@@ -116,6 +116,23 @@ class Guard(unittest.TestCase):
             self.assertEqual(code, 2, raw)
             self.assertIn("kit guard", err)
 
+    def test_input_with_a_utf8_byte_order_mark_is_read(self):
+        """Windows PowerShell 5.1 pipes a BOM ahead of the JSON (CI run 50315477865, windows-latest)."""
+        bom = b"\xef\xbb\xbf"
+        payload = json.dumps({"cwd": str(REPO), "hook_event_name": "PreToolUse", "tool_name": "PowerShell",
+                              "tool_input": {"command": "Get-Content outreach\\preview.html"}}).encode("utf-8")
+        code, err = call(bom + payload)
+        self.assertEqual(code, 2, err)
+        self.assertIn("ask the owner", err)
+        payload = json.dumps({"cwd": str(REPO), "hook_event_name": "PreToolUse", "tool_name": "PowerShell",
+                              "tool_input": {"command": "python scripts/tracker.py due"}}).encode("utf-8")
+        code, err = call(bom + payload)
+        self.assertEqual(code, 0, err)
+        for raw in (bom, bom + bom + payload, bom + b"not json", bom + b"\xff\xfe"):
+            code, err = call(raw)
+            self.assertEqual(code, 2, raw)
+            self.assertIn("could not be read", err)
+
     def test_a_monitor_on_a_web_socket_has_no_command_and_passes(self):
         code, err = call({"ws": {"url": "wss://example.com/x"}, "description": "d"}, "Monitor")
         self.assertEqual(code, 0, err)
@@ -135,6 +152,25 @@ def bare_path(tmp, *tools):
     for t in tools:
         os.symlink(shutil.which(t), d / t)
     return str(d)
+
+
+@unittest.skipUnless(shutil.which("git") and (REPO / ".git").exists(), "not a git checkout")
+class LineEnds(unittest.TestCase):
+    """Git for Windows clones with autocrlf=true: guard.sh with CRLF line ends is a syntax error
+    in sh (exit 2), so the hook would refuse every Bash call. .gitattributes keeps it LF."""
+
+    def test_guard_sh_is_checked_out_with_lf_on_every_system(self):
+        r = subprocess.run(["git", "check-attr", "eol", "--", ".claude/hooks/guard.sh"], cwd=REPO,
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.stdout.strip(), ".claude/hooks/guard.sh: eol: lf", r.stderr)
+
+
+class PowerShellScriptText(unittest.TestCase):
+    def test_guard_ps1_is_plain_ascii(self):
+        """Windows PowerShell 5.1 reads a script without a byte order mark in the ANSI code page:
+        a '§' in its message would reach the owner as 'Â§'."""
+        text = (REPO / ".claude" / "hooks" / "guard.ps1").read_text(encoding="utf-8")
+        self.assertEqual([c for c in text if ord(c) > 127], [])
 
 
 @unittest.skipUnless(shutil.which("sh"), "no sh on this computer")

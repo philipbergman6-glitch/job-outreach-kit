@@ -727,3 +727,26 @@ class PinnedBrowserTool(unittest.TestCase):
         notes = section(read("flow/tools.md"), "Browser notes")
         for word in ("npm view @playwright/mcp version", "tests/test_docs.py"):
             self.assertIn(word, notes)
+
+
+class ChromeForTheBrowserTool(unittest.TestCase):
+    """Playwright MCP drives Google Chrome by default and fails without it, so setup installs Chrome;
+    tools.md maps the error to that one install step."""
+    INSTALL = ("`brew install --cask google-chrome`", "`winget install -e --id Google.Chrome`",
+               "https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg", "`google.com/chrome`")
+
+    def test_setup_installs_chrome_before_the_reopen(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in self.INSTALL + ("/Applications/Google Chrome.app", r"Google\Chrome\Application\chrome.exe"):
+            self.assertIn(word, setup)
+        self.assertLess(setup.index("google-chrome"), setup.index("Do not start onboarding"))
+
+    def test_tools_md_points_the_missing_chrome_error_at_setup(self):
+        tools = read("flow/tools.md")
+        fast = section(tools, "Claude Code fast path")
+        self.assertIn("Chromium distribution 'chrome' is not found", fast)
+        pdf = next(l for l in tools.splitlines() if l.startswith("| Print a PDF |"))
+        for text in (fast, pdf):
+            self.assertIn("step 4", text)
+            for word in self.INSTALL:
+                self.assertNotIn(word, text)

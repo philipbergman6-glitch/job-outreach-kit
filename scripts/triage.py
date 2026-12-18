@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import ROOT, die, read_text, run
+from _common import ROOT, die, read_text, run, shown
 
 FORMAT = """# Triage <YYYY-MM-DD>: <sources searched>, <N> postings read, <M> kept
 
@@ -144,15 +144,15 @@ def parse(path):
                 cols = cells
                 want = DROP_COLS if cur == "Dropped" else KEPT_COLS
                 if cols != want:
-                    die(f"{path}, line {n}: section {cur} columns are {cols}; need {want} (triage.py format)")
+                    die(f"{shown(path)}, line {n}: section {cur} columns are {cols}; need {want} (triage.py format)")
                 continue
             if all(re.fullmatch(r":?-+:?", c) for c in cells):
                 continue
             if len(cells) != len(cols):
-                die(f"{path}, line {n}: a row in section {cur} has {len(cells)} cells, the header {len(cols)}: {line[:80]}")
+                die(f"{shown(path)}, line {n}: a row in section {cur} has {len(cells)} cells, the header {len(cols)}: {line[:80]}")
             out[cur].append(dict(zip(cols, cells)))
     if not any(out.get(t) for t in "ABC") and not out.get("Dropped"):
-        die(f"{path}: no A, B, C or Dropped table found (triage.py format)")
+        die(f"{shown(path)}: no A, B, C or Dropped table found (triage.py format)")
     return out
 
 
@@ -220,14 +220,14 @@ def check(path, jobs_dir, days, today=None):
     def jd_raw(row, tag):
         name = row["JD file"]
         if name in ("", "-"):
-            v.append(f"{tag} no JD file: save the posting first (jobs.py list --save, or write the text to {jobs_dir})")
+            v.append(f"{tag} no JD file: save the posting first (jobs.py list --save, or write the text to {shown(jobs_dir)})")
             return None
         if Path(name).name != name or name.startswith("."):
-            v.append(f"{tag} JD file '{name}' must be a file name inside {jobs_dir}, with no folder in it")
+            v.append(f"{tag} JD file '{name}' must be a file name inside {shown(jobs_dir)}, with no folder in it")
             return None
         p = Path(jobs_dir) / name
         if not p.is_file():
-            v.append(f"{tag} JD file {p} not found")
+            v.append(f"{tag} JD file {shown(p)} not found")
             return None
         return read_text(p)
 
@@ -319,7 +319,7 @@ def main():
             else:
                 die(f"unknown option {rest[0]}")
         if not Path(path).is_file():
-            die(f"{path} not found")
+            die(f"{shown(path)} not found")
         v, stats = check(path, jobs_dir, days)
         if v:
             print(f"FAIL ({stats})")

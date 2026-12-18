@@ -106,6 +106,32 @@ class Encodings(Sandbox):
         self.refused("validate", "--check-profile", "--profile", str(p), why=("profile.json", "UTF-8"))
 
 
+class KitPaths(Sandbox):
+    """Messages name a kit file the way the docs do, outreach/acme/messages.md, on every system;
+    Windows would otherwise print C:\\...\\kit\\outreach\\acme\\messages.md (CI run 50315477865)."""
+
+    def test_a_windows_path_inside_the_kit_is_named_relative_with_forward_slashes(self):
+        from pathlib import PureWindowsPath as W
+        import _common
+        root = W(r"C:\Users\Dana\job-outreach-kit")
+        self.assertEqual(_common.shown(root / "outreach" / "acme" / "messages.md", root), "outreach/acme/messages.md")
+        self.assertEqual(_common.shown(W(r"outreach\jobs\globex.md"), root), "outreach/jobs/globex.md")
+        self.assertEqual(_common.shown(W(r"D:\Downloads\cv.pdf"), root), r"D:\Downloads\cv.pdf")
+
+    def test_a_real_path_is_named_relative_to_the_kit(self):
+        import _common
+        self.assertEqual(_common.shown(self.root / "profile" / "profile.json"), "profile/profile.json")
+        self.assertEqual(_common.shown(str(self.root / "outreach" / "log.md")), "outreach/log.md")
+        outside = Path(self.tmp.name).resolve() / "elsewhere.md"
+        self.assertEqual(_common.shown(outside), str(outside))
+
+    def test_a_kit_file_in_a_hard_fail_is_named_without_the_kit_folder(self):
+        p = self.root / "profile" / "profile.json"
+        p.write_bytes('{"name": "José"}'.encode("cp1252"))
+        err = self.refused("validate", "--check-profile", "--profile", str(p), why=("profile/profile.json is not UTF-8",))
+        self.assertNotIn(str(self.root), err)
+
+
 
 
 

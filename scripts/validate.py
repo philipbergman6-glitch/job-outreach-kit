@@ -36,7 +36,7 @@ from pathlib import Path
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import ROOT, die, read_text, run
+from _common import ROOT, die, read_text, run, shown
 
 FORMAT = """---
 company: <Company>
@@ -207,35 +207,35 @@ def _check_messages(path, m):
     """Hard-fail on any messages setting that would crash or silently weaken check()."""
     for k in STR_KEYS:
         if not isinstance(m[k], str):
-            die(f"{path}: messages.{k} must be text")
+            die(f"{shown(path)}: messages.{k} must be text")
     for k in LIST_KEYS:
         if not isinstance(m[k], list) or not all(isinstance(x, str) and x for x in m[k]):
-            die(f"{path}: messages.{k} must be a list of non-empty texts")
+            die(f"{shown(path)}: messages.{k} must be a list of non-empty texts")
     for k, sample in (("subject", {"role": "r", "name": "n", "company": "c"}), ("greeting", {"first": "f"})):
         try:
             m[k].format(**sample)
         except (KeyError, IndexError, ValueError):
-            die(f"{path}: messages.{k} '{m[k]}' may only use the placeholders "
+            die(f"{shown(path)}: messages.{k} '{m[k]}' may only use the placeholders "
                 f"{', '.join('{' + x + '}' for x in sample)}")
     for k in REGEX_KEYS:
         try:
             re.compile(m[k])
         except re.error as e:
-            die(f"{path}: messages.{k} is not a valid regular expression: {e}")
+            die(f"{shown(path)}: messages.{k} is not a valid regular expression: {e}")
     for k in ("subject", "greeting", "closing", "opener_regex", "fallback_opener_regex"):
         if not m[k].strip():
-            die(f"{path}: messages.{k} is empty")
+            die(f"{shown(path)}: messages.{k} is empty")
     wl = m["word_limits"]
     for k, pair in wl.items():
         if k not in DEFAULTS["word_limits"]:
-            die(f"{path}: messages.word_limits has unknown text '{k}'; allowed {sorted(DEFAULTS['word_limits'])}")
+            die(f"{shown(path)}: messages.word_limits has unknown text '{k}'; allowed {sorted(DEFAULTS['word_limits'])}")
         if (not isinstance(pair, list) or len(pair) != 2
                 or not all(isinstance(n, int) and not isinstance(n, bool) for n in pair)
                 or not 0 <= pair[0] <= pair[1]):
-            die(f"{path}: messages.word_limits.{k} must be [min, max] as two whole numbers, e.g. [120, 180]")
+            die(f"{shown(path)}: messages.word_limits.{k} must be [min, max] as two whole numbers, e.g. [120, 180]")
     n = m["note_char_limit"]
     if not isinstance(n, int) or isinstance(n, bool) or n < 1:
-        die(f"{path}: messages.note_char_limit must be a whole number")
+        die(f"{shown(path)}: messages.note_char_limit must be a whole number")
 
 
 LANG_ONLY = ("signature_name", "hook_names")  # per-language extras that are not message rules
@@ -256,10 +256,10 @@ def _merge(path, base, own, where):
     for k in ADDITIVE:
         extra = own.get(k, [])
         if not isinstance(extra, list):
-            die(f"{path}: {where}.{k} must be a list")
+            die(f"{shown(path)}: {where}.{k} must be a list")
         merged[k] = base[k] + [x for x in extra if x not in base[k]]
     if not isinstance(own.get("word_limits", {}), dict):
-        die(f"{path}: {where}.word_limits must be an object like {{\"T1\": [120, 180]}}")
+        die(f"{shown(path)}: {where}.word_limits must be an object like {{\"T1\": [120, 180]}}")
     merged["word_limits"] = {**base["word_limits"], **own.get("word_limits", {})}
     _check_messages(path, merged)
     return merged
@@ -280,72 +280,72 @@ def messages_for(profile, meta):
 def load_profile(path=None):
     path = Path(path) if path else ROOT / "profile" / "profile.json"
     if not path.exists():
-        die(f"{path} missing: run ONBOARDING.md first")
+        die(f"{shown(path)} missing: run ONBOARDING.md first")
     try:
         p = json.loads(read_text(path))
     except ValueError as e:
-        die(f"{path}: invalid JSON: {e}")
+        die(f"{shown(path)}: invalid JSON: {e}")
     if not isinstance(p, dict):
-        die(f"{path}: must be a JSON object")
+        die(f"{shown(path)}: must be a JSON object")
     for k in ("name", "email", "phone", "location"):
         if not isinstance(p.get(k), str) or not p[k].strip():
-            die(f"{path}: '{k}' missing or empty")
+            die(f"{shown(path)}: '{k}' missing or empty")
     if not isinstance(p.get("cvs"), list) or not p["cvs"]:
-        die(f"{path}: 'cvs' must be a non-empty list")
+        die(f"{shown(path)}: 'cvs' must be a non-empty list")
     own = p.get("messages", {})
     if not isinstance(own, dict):
-        die(f"{path}: 'messages' must be an object of settings")
+        die(f"{shown(path)}: 'messages' must be an object of settings")
     scan = {k: v for k, v in p.items() if k not in ("messages", "languages")}
     scan["messages"] = own
     left = _placeholders(scan)
     if left:
-        die(f"{path}: {len(left)} unfilled placeholder(s): {left}")
+        die(f"{shown(path)}: {len(left)} unfilled placeholder(s): {left}")
     if not ADDRESS.fullmatch(p["email"].strip()):
-        die(f"{path}: email '{p['email']}' is not an address")
+        die(f"{shown(path)}: email '{p['email']}' is not an address")
     from portfolio import load_catalog
     load_catalog(path, p)
     for cv in p["cvs"]:
         if not isinstance(cv, dict) or not cv.get("file") or not cv.get("use_when"):
-            die(f"{path}: each cvs entry needs 'file' and 'use_when'")
+            die(f"{shown(path)}: each cvs entry needs 'file' and 'use_when'")
         if not (ROOT / cv["file"]).is_file():
-            die(f"{path}: CV file {cv['file']} not found")
+            die(f"{shown(path)}: CV file {cv['file']} not found")
         if not cv["file"].lower().endswith(".pdf"):
-            die(f"{path}: CV {cv['file']} must be a PDF: application forms and recruiters expect one. "
+            die(f"{shown(path)}: CV {cv['file']} must be a PDF: application forms and recruiters expect one. "
                 f"Word: File > Save As > PDF. Google Docs: File > Download > PDF. Keep the original next to it")
         txt = (ROOT / cv["file"]).with_suffix(".txt")
         if not txt.is_file() or not read_text(txt).strip():
-            die(f"{path}: CV text {Path(cv['file']).with_suffix('.txt')} missing or empty: read {cv['file']} fully "
+            die(f"{shown(path)}: CV text {Path(cv['file']).with_suffix('.txt')} missing or empty: read {cv['file']} fully "
                 f"and save its text there, line by line (ONBOARDING.md step 2); the fact check reads it")
     links = p.setdefault("links", {})
     if not isinstance(links, dict) or not all(isinstance(u, str) and u.strip() for u in links.values()):
-        die(f"{path}: 'links' must map a label to a non-empty link; remove unused labels")
+        die(f"{shown(path)}: 'links' must map a label to a non-empty link; remove unused labels")
     unknown = set(own) - set(DEFAULTS)
     if unknown:
-        die(f"{path}: unknown messages keys {sorted(unknown)}; allowed: {sorted(DEFAULTS)}")
+        die(f"{shown(path)}: unknown messages keys {sorted(unknown)}; allowed: {sorted(DEFAULTS)}")
     merged = _merge(path, DEFAULTS, own, "messages")
     p["messages"] = merged
     langs = p.setdefault("languages", {})
     if not isinstance(langs, dict):
-        die(f"{path}: 'languages' must map a language name to its message settings")
+        die(f"{shown(path)}: 'languages' must map a language name to its message settings")
     p["_by_language"] = {}
     for lang, over in langs.items():
         if not isinstance(over, dict):
-            die(f"{path}: languages.{lang} must be an object of message settings")
+            die(f"{shown(path)}: languages.{lang} must be an object of message settings")
         bad = set(over) - set(DEFAULTS) - set(LANG_ONLY)
         if bad:
-            die(f"{path}: unknown languages.{lang} keys {sorted(bad)}; allowed: {sorted(set(DEFAULTS) | set(LANG_ONLY))}")
+            die(f"{shown(path)}: unknown languages.{lang} keys {sorted(bad)}; allowed: {sorted(set(DEFAULTS) | set(LANG_ONLY))}")
         left = _placeholders({"languages": {lang: over}})
         if left:
-            die(f"{path}: {len(left)} unfilled placeholder(s) in languages.{lang}: {left}")
+            die(f"{shown(path)}: {len(left)} unfilled placeholder(s) in languages.{lang}: {left}")
         sig = over.get("signature_name", "")
         names = over.get("hook_names", {})
         if not isinstance(sig, str):
-            die(f"{path}: languages.{lang}.signature_name must be text")
+            die(f"{shown(path)}: languages.{lang}.signature_name must be text")
         if not isinstance(names, dict) or not all(isinstance(v, str) and v.strip() for v in names.values()):
-            die(f"{path}: languages.{lang}.hook_names must map each hook to its name in {lang}")
+            die(f"{shown(path)}: languages.{lang}.hook_names must map each hook to its name in {lang}")
         unknown_hooks = set(names) - set(p["hooks"])
         if unknown_hooks:
-            die(f"{path}: languages.{lang}.hook_names has {sorted(unknown_hooks)}, which are not hook names "
+            die(f"{shown(path)}: languages.{lang}.hook_names has {sorted(unknown_hooks)}, which are not hook names "
                 f"(the names in 'portfolio')")
         rules = {k: v for k, v in over.items() if k not in LANG_ONLY}
         m = _merge(path, merged, {**rules, "language": lang}, f"languages.{lang}")
@@ -359,15 +359,15 @@ def load_profile(path=None):
                        ("current_role_line", "")):
         p.setdefault(k, default)
         if not isinstance(p[k], str):
-            die(f"{path}: '{k}' must be text")
+            die(f"{shown(path)}: '{k}' must be text")
     for k in ("signature_name", "signature_phone"):
         if not p[k].strip():
-            die(f"{path}: '{k}' is empty")
+            die(f"{shown(path)}: '{k}' is empty")
     cap = p.setdefault("max_emails_per_day", 20)
     if not isinstance(cap, int) or isinstance(cap, bool) or cap < 1:
-        die(f"{path}: 'max_emails_per_day' must be a whole number, 1 or more")
+        die(f"{shown(path)}: 'max_emails_per_day' must be a whole number, 1 or more")
     if not isinstance(p.setdefault("nudge_attaches_cv", False), bool):
-        die(f"{path}: 'nudge_attaches_cv' must be true or false")
+        die(f"{shown(path)}: 'nudge_attaches_cv' must be true or false")
     p["_path"], p["_brief"] = path, path.parent / "brief.md"
     return p
 
@@ -375,7 +375,7 @@ def load_profile(path=None):
 def parse(path):
     path = Path(path)
     if not path.is_file():
-        die(f"{path} not found")
+        die(f"{shown(path)} not found")
     txt = read_text(path).replace("\r\n", "\n")
     m = re.match(r"---\n(.*?)\n---\n(.*)", txt, re.S)
     if not m:
@@ -535,7 +535,7 @@ def parse_answers(path):
     """[(question, approved: 'no' or a date, limit or None, answer)]. Hard-fails on a bad shape."""
     p = Path(path)
     if not p.is_file():
-        die(f"{p} missing")
+        die(f"{shown(p)} missing")
     text = read_text(p)
     bad = re.search(r"^##(?!# )(?! ).*", text, re.M)
     if bad:

@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import die, run
+from _common import die, run, shown
 
 SIZES = {"a4": ("A4", 595.28, 841.89), "letter": ("Letter", 612.0, 792.0)}  # points
 SLACK = 1.5  # Chrome rounds A4 to 594.96 x 841.92
@@ -119,10 +119,10 @@ def main():
     if out.suffix.lower() != ".pdf":
         die(f"{out.name} must end in .pdf")
     if not out.parent.is_dir():
-        die(f"folder {out.parent} does not exist")
+        die(f"folder {shown(out.parent)} does not exist")
     size = page_size(page.read_text(encoding="utf-8-sig"))
     pages, (w, h) = print_pdf(page, out, find_browser(a.browser), size)
-    print(f"OK {out}: {pages} page{'s' if pages > 1 else ''}, {size[0]} ({w:g} x {h:g} pt)")
+    print(f"OK {shown(out)}: {pages} page{'s' if pages > 1 else ''}, {size[0]} ({w:g} x {h:g} pt)")
 
 
 if __name__ == "__main__":

@@ -77,7 +77,7 @@ from pathlib import Path
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import CLOUD_FIX, ROOT, die, env, in_cloud, run
+from _common import CLOUD_FIX, ROOT, die, env, in_cloud, run, shown
 from tracker import LOG_COLS, read_table
 from validate import SENT_OUTSIDE, check, is_none, load_profile, messages_for, parse, sent_outside
 
@@ -116,13 +116,13 @@ def stamp(text, where):
     try:
         return datetime.strptime(text, STAMP).replace(tzinfo=timezone.utc)
     except (ValueError, TypeError):
-        raise Damaged(f"{where}: bad timestamp {text!r}. {OWNER_REPAIRS}")
+        raise Damaged(f"{shown(where)}: bad timestamp {text!r}. {OWNER_REPAIRS}")
 
 
 def minutes_since(text, where):
     age = (now() - stamp(text, where)).total_seconds() / 60
     if age < -2:
-        die(f"{where}: its timestamp {text} is in the future (was the computer's clock changed?). "
+        die(f"{shown(where)}: its timestamp {text} is in the future (was the computer's clock changed?). "
             f"Run mail.py cancel, then preview again")
     return age
 
@@ -132,7 +132,7 @@ def text_of(path):
     try:
         return path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError as e:
-        raise Damaged(f"{path} is not UTF-8 text (byte {e.start} cannot be read). Open it in a text editor and "
+        raise Damaged(f"{shown(path)} is not UTF-8 text (byte {e.start} cannot be read). Open it in a text editor and "
             f"save it again as UTF-8 (Windows Notepad: Save as, Encoding: UTF-8; Mac TextEdit: Format, "
             f"Make Plain Text, then save as Unicode UTF-8)")
 
@@ -143,9 +143,9 @@ def read_json(path, default, kind):
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as e:
-        raise Damaged(f"{path} is damaged ({e}). It is part of the record that prevents double sends. {OWNER_REPAIRS}")
+        raise Damaged(f"{shown(path)} is damaged ({e}). It is part of the record that prevents double sends. {OWNER_REPAIRS}")
     if not isinstance(data, kind):
-        raise Damaged(f"{path} is damaged (wrong shape). {OWNER_REPAIRS}")
+        raise Damaged(f"{shown(path)} is damaged (wrong shape). {OWNER_REPAIRS}")
     return data
 
 
@@ -162,9 +162,9 @@ def folder_of(slug):
     if not p.is_dir():
         die(f"application folder not found: {slug}")
     if not (p / "messages.md").is_file():
-        die(f"{p}/messages.md not found")
+        die(f"{shown(p)}/messages.md not found")
     if p.resolve().parent != OUT.resolve():  # elsewhere it would escape the log check, ledger and cap
-        die(f"{p}: an application folder must sit directly in outreach/ (outreach/<slug>/)")
+        die(f"{shown(p)}: an application folder must sit directly in outreach/ (outreach/<slug>/)")
     return p.resolve()
 
 
@@ -173,7 +173,7 @@ def sent_of(folder):
     rows = read_json(path, [], list)
     for r in rows:
         if not isinstance(r, dict) or not all(isinstance(r.get(k), str) for k in ("key", "to", "at")):
-            raise Damaged(f"{path}: malformed entry {r!r}. {OWNER_REPAIRS}")
+            raise Damaged(f"{shown(path)}: malformed entry {r!r}. {OWNER_REPAIRS}")
         stamp(r["at"], path)
     return rows
 
@@ -186,7 +186,7 @@ def drafted_of(folder):
     for r in rows:
         if not isinstance(r, dict) or not all(isinstance(r.get(k), str) for k in
                                               ("key", "to", "subject", "at", "message_id")):
-            raise Damaged(f"{path}: malformed entry {r!r}. {OWNER_REPAIRS}")
+            raise Damaged(f"{shown(path)}: malformed entry {r!r}. {OWNER_REPAIRS}")
         stamp(r["at"], path)
     return rows
 
@@ -214,11 +214,11 @@ def sent_by_hand(folder):
             continue
         hit = SENT_OUTSIDE.fullmatch(v)
         if not hit:
-            raise Damaged(f"{path}: {side}_sent is '{v}'; write the date it went, then its <Message-ID> when known "
+            raise Damaged(f"{shown(path)}: {side}_sent is '{v}'; write the date it went, then its <Message-ID> when known "
                 f"(flow/messages.md)")
         to = meta.get(f"{side}_email", "")
         if not to or is_none(to):
-            raise Damaged(f"{path}: {side}_sent is set but {side}_email names no address")
+            raise Damaged(f"{shown(path)}: {side}_sent is set but {side}_email names no address")
         out.append({"key": side, "to": to, "at": f"{hit.group(1)}T12:00:00Z", "outside": True,
                     "message_id": hit.group(2) or ""})
     return out
@@ -259,7 +259,7 @@ def blocked():
                 continue
             found = [x.strip("'.") for x in re.findall(r"[\w.+'-]*@[\w-]+(?:\.[\w-]+)+", line)]
             if not found:
-                die(f"{p} line {n}: no address (name@company.com) or company (@company.com) found in "
+                die(f"{shown(p)} line {n}: no address (name@company.com) or company (@company.com) found in "
                     f"{line!r}. Fix the line; notes go after the address, comments start with >")
             out.update(x.lower() for x in found)
     return out
@@ -274,7 +274,7 @@ def candidates(folder, profile):
     text_of(path)  # an encoding error names the file before validation reads it
     violations, _ = check(path, profile)
     if violations:
-        die(f"{path} fails validation:\n - " + "\n - ".join(violations))
+        die(f"{shown(path)} fails validation:\n - " + "\n - ".join(violations))
     meta, secs = parse(path)
     sent = sent_of(folder)
 
@@ -929,9 +929,9 @@ def _send(a, profile):
                         (x["folder"] / "approval.json").unlink(missing_ok=True)
             except OSError as e:
                 if stage == "before":
-                    die(f"cannot write {path} ({e}). Nothing was sent to {i['to']}. Is the folder "
+                    die(f"cannot write {shown(path)} ({e}). Nothing was sent to {i['to']}. Is the folder "
                         f"locked by a sync or antivirus program?")
-                die(f"{where}: the email {'WAS SENT' if stage == 'after' else 'was NOT sent'} but {path} "
+                die(f"{where}: the email {'WAS SENT' if stage == 'after' else 'was NOT sent'} but {shown(path)} "
                     f"could not be updated ({e}). The record still says 'sending', which blocks any "
                     f"resend. Tell the owner")
         return hooks
@@ -1060,7 +1060,7 @@ def save_drafted(folder, item, entry):
     try:
         write_json(folder / "drafted.json", rows + ([entry] if entry else []))
     except OSError as e:
-        die(f"cannot write {folder / 'drafted.json'} ({e}). Is the folder locked by a sync or antivirus "
+        die(f"cannot write {shown(folder / 'drafted.json')} ({e}). Is the folder locked by a sync or antivirus "
             f"program? Tell the owner which drafts this run printed as saved")
 
 

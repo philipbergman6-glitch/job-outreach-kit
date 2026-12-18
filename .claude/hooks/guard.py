@@ -320,7 +320,8 @@ def reach(text, tool, cwd):
 
 def main():
     try:
-        call = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+        # utf-8-sig: Windows PowerShell 5.1 pipes one byte order mark ahead of the JSON (guard.ps1)
+        call = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
     except (ValueError, UnicodeDecodeError) as e:
         refuse(f"the tool call could not be read ({e}), so it is refused")
     if not isinstance(call, dict) or not isinstance(call.get("tool_input"), dict):

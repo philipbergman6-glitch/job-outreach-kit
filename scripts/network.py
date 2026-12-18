@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
-from _common import ROOT, company_key, die, read_text, run
+from _common import ROOT, company_key, die, read_text, run, shown
 
 DEFAULT = ROOT / "profile" / "connections.csv"
 COLUMNS = ("First Name", "Last Name", "URL", "Company", "Position", "Connected On")
@@ -44,7 +44,7 @@ TIERS = ("exact", "strong", "weak")
 def load(path):
     p = Path(path)
     if not p.is_file():
-        die(f"{p} missing: export the owner's LinkedIn connections and save them there "
+        die(f"{shown(p)} missing: export the owner's LinkedIn connections and save them there "
             f"(ONBOARDING.md step 6, item 10)")
     lines = read_text(p, export=True).splitlines()
     at = next((i for i, l in enumerate(lines) if l.lstrip('"').startswith("First Name")), None)

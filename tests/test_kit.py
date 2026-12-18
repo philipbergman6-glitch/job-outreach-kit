@@ -491,6 +491,23 @@ class ProfileCheck(Kit):
         self.save_profile()
         self.refused("validate", "--check-profile", why="links")
 
+    def test_every_placeholder_is_named_in_one_round(self):
+        """Five unfilled fields → the count and all five, so the owner fixes them in one round."""
+        self.profile["current_role_line"] = "<one line>"
+        self.profile["form_answers"] = {k: f"<{k}>" for k in ("a1", "a2", "a3", "a4")}
+        self.save_profile()
+        err = self.refused("validate", "--check-profile", why="5 unfilled placeholder(s)")
+        for text in ("<one line>", "<a1>", "<a2>", "<a3>", "<a4>"):
+            self.assertIn(text, err)
+
+    def test_every_language_placeholder_is_named(self):
+        self.profile["languages"] = {"Hebrew": {"subject": "<s>", "greeting": "<g>", "closing": "<c>",
+                                                "signature_name": "<n>"}}
+        self.save_profile()
+        err = self.refused("validate", "--check-profile", why="4 unfilled placeholder(s) in languages.Hebrew")
+        for text in ("<s>", "<g>", "<c>", "<n>"):
+            self.assertIn(text, err)
+
 
 class SendGate(Kit):
     def test_happy_path_and_one_time_approval(self):

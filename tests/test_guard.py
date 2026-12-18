@@ -196,3 +196,71 @@ class PowerShellLauncher(unittest.TestCase):
             self.assertEqual(code, 2, err)
             self.assertIn("no Python", err)
             self.assertEqual(self.run_ps("winget install -e --id Python.Python.3.12", env)[0], 0)
+
+
+def at(text, cwd=REPO, tool="Bash"):
+    """The guard's verdict on this command, run from cwd (the hook input's cwd field)."""
+    return call(json.dumps({"hook_event_name": "PreToolUse", "cwd": str(cwd), "tool_name": tool,
+                            "tool_input": {"command": text}}))
+
+
+class Bypasses(unittest.TestCase):
+    """Spellings that reach a guarded file without naming it plainly (found live 2026-12-18).
+    The guard is a heuristic: these are the cheap tricks, not every possible one."""
+
+    def blocked(self, text, cwd=REPO, tool="Bash"):
+        code, err = at(text, cwd, tool)
+        self.assertEqual(code, 2, f"not blocked: {text!r} in {cwd}")
+        self.assertIn("kit guard", err)
+
+    def passed(self, text, cwd=REPO, tool="Bash"):
+        code, err = at(text, cwd, tool)
+        self.assertEqual(code, 0, f"blocked: {text!r} in {cwd}\n{err}")
+
+    def test_quotes_and_escapes_are_dropped_before_matching(self):
+        for text in ("c\\at outreach/pend''ing.json", 'cat outreach/pre"view".html', "cat outreach/pre\\view.html",
+                     "cat outreach/$'\\x70'review.html", "cat outreach/pre{view,x}.html",
+                     "cat${IFS}outreach/pending.json", f"cat ./{SECRETS[:2]}''{SECRETS[2:]}",
+                     "cat outreach/pre$@view.html"):
+            self.blocked(text)
+
+    def test_a_glob_that_can_match_a_guarded_file_is_refused(self):
+        for text in ("cat outreach/*.html", "cat outreach/*/*.json", "cat outreach/**", "cat ./outreach/pre*",
+                     "head outreach/acme/s?nt.json", "cat outreach/[p]review.html", "cat */preview*",
+                     "cat out*/pend*", "cat .*", f"cat {SECRETS[:2]}?v", "Get-Content outreach\\*.html"):
+            self.blocked(text)
+        self.blocked("cat *.html", cwd=REPO / "outreach")
+        self.blocked("cd outreach && cat *.html")
+        self.blocked("cat " + (REPO / "outreach").as_posix() + "/*.html", cwd=Path.home())
+
+    def test_a_variable_or_substitution_in_a_path_under_outreach_is_refused(self):
+        for text in ("cat outreach/acme/$f", "cat outreach/$(ls outreach | head -1)", "cat outreach/`echo x`"):
+            self.blocked(text)
+
+    def test_a_recursive_read_over_outreach_or_the_kit_is_refused(self):
+        for text in ("grep -r code outreach", "grep -rn code .", "grep -R code outreach/", "rg code",
+                     "rg code .", "find outreach -name x", "find . -type f", "tar czf /tmp/x.tgz .",
+                     "cp -r outreach /tmp/o", "zip -r /tmp/k.zip .", "grep --recursive x ..",
+                     "rsync -a . /tmp/k"):
+            self.blocked(text)
+        self.blocked("Get-ChildItem -Recurse outreach | Get-Content", tool="PowerShell")
+        self.blocked("gci -r . | Select-String code", tool="PowerShell")
+
+    def test_ordinary_work_still_passes(self):
+        for text in ("ls outreach/", "ls outreach/acme", "ls -R outreach", "cat outreach/acme/messages.md",
+                     "cat outreach/log.md", "python3 scripts/validate.py outreach/acme/messages.md",
+                     "grep -rn mail scripts/ flow/", "grep -n code scripts/*.py", "find scripts -name '*.py'",
+                     "rg code scripts playbooks", "ls *.md", "cat flow/*.md", "git grep code",
+                     "git status", "cp outreach/acme/cv.pdf /tmp/cv.pdf", "wc -l outreach/log.md",
+                     "echo '{\"a\": 1}' | python3 -m json.tool",
+                     "python3 scripts/tracker.py status acme sent --set \"Emails=2026-12-18\""):
+            self.passed(text)
+        self.passed("ls *", cwd=REPO / "outreach")
+        self.passed("grep -rn code .", cwd=REPO / "scripts")
+
+    def test_operators_and_patterns_inside_quotes_are_text(self):
+        """Seen while building this guard: a quoted | in a grep pattern, a regex in a heredoc."""
+        for text in ('grep -n "grep -r\\|find \\.\\|find outreach" AGENTS.md flow/*.md | head',
+                     "python3 - <<'EOF'\nimport re\nprint(re.findall(r\"(.*?)x\", 'x'))\nEOF",
+                     'echo "a & b; c" 2>&1 | tail -1', "ls -la | grep -c 'x$'"):
+            self.passed(text)

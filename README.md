@@ -38,9 +38,9 @@ By hand instead: click the green **Code** button on this page, then **Download Z
 
 ### Other assistants
 
-Every assistant below reads the same instructions (`AGENTS.md`); the kit behaves the same in each.
+Every assistant below reads the same instructions (`AGENTS.md`).
 
-- **Codex, Cursor, Gemini CLI:** paste the sentence above, as in Claude Code.
+- **Codex, Cursor, Gemini CLI:** paste the sentence above, as in Claude Code. Codex opens a folder without git read-only: switch to Auto with `/permissions`; it then asks before each command that needs the network (job sites, mail): approve.
 - **Grok Build** (xAI's terminal agent, `grok`): open a terminal, run `grok`, paste the sentence above. It reads `AGENTS.md` by itself. Use a current version: builds from before 13 July 2026 uploaded whole project folders to xAI. Your personal files and `.env` (where the app password lives) are excluded from git, which keeps them out of such an upload.
 - **Grok Bot** (xAI's bots with their own cloud computer): the kit runs on the bot's computer, not yours, and your files stay there between chats. Send your bot this once, then save it as a skill:
   > Clone https://github.com/philipbergman6-glitch/job-outreach-kit into a folder named job-outreach-kit on your computer. From now on, for anything about my job search, work inside that folder and follow its AGENTS.md exactly. Start my onboarding.
@@ -98,6 +98,8 @@ For the assistant the owner pasted the sentence to. Run each command yourself; t
    - **Python:** `python3 --version`, else `python --version`, else `py -3 --version` shows 3.9 or newer → nothing to do. Else install it as `<Base>/job-outreach-kit/flow/tools.md` § Python setup says; step 5's reopen replaces its "close and reopen".
    - **Node.js** (the browser tool needs it): `node --version` works → nothing to do. Else macOS with Homebrew (`brew --version` works): `brew install node`; without: `v=$(curl -fsSL https://nodejs.org/dist/index.json | python3 -c "import json,sys; print(next(r['version'] for r in json.load(sys.stdin) if r['lts']))") && curl -fL -o ~/Downloads/node-$v.pkg https://nodejs.org/dist/$v/node-$v.pkg && open ~/Downloads/node-$v.pkg`, and the owner clicks through the installer; Windows: `winget install -e --id OpenJS.NodeJS.LTS` (Windows may ask the owner to allow changes: Yes). No `winget`, or a command fails → the owner downloads the LTS installer from `nodejs.org` and clicks through it with the defaults.
    - **Google Chrome** (the browser tool drives it): `/Applications/Google Chrome.app` on macOS, or `Google\Chrome\Application\chrome.exe` under `$env:LOCALAPPDATA`, `$env:ProgramFiles` or `${env:ProgramFiles(x86)}` on Windows → nothing to do. Else macOS with Homebrew: `brew install --cask google-chrome`; without: `curl -fL -o ~/Downloads/googlechrome.dmg https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg && open ~/Downloads/googlechrome.dmg`, and the owner drags Chrome onto Applications; Windows: `winget install -e --id Google.Chrome`. It fails → the owner installs it from `google.com/chrome`.
+
+   - **The browser in other assistants** (Claude Code loads it from `.mcp.json`): Codex: `codex mcp add playwright -- npx @playwright/mcp@0.0.87`. Gemini CLI reads `.gemini/settings.json` and Cursor `.cursor/mcp.json` from the kit's folder: in Gemini the owner trusts the folder when asked; in Cursor, `playwright` missing from its tools → turn it on in its MCP settings.
 
    Still missing after that → tell the owner which, and go on: onboarding step 1 checks again.
 5. Do not start onboarding in this session: the kit's safeguards load only in a session started in its folder (in Claude Code, `.claude/settings.json` blocks the Gmail connector's send, reply and forward, and reading `.env`). Tell the owner, in their language, with the real `<Base>`:

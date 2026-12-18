@@ -795,3 +795,30 @@ class SetupDialogsAndShells(unittest.TestCase):
         self.assertTrue(ps)
         for cmd in ps:
             self.assertNotIn("'", cmd)
+
+
+class OtherAssistantsGetTheBrowser(unittest.TestCase):
+    """.mcp.json is read by Claude Code only: Cursor and Gemini CLI get their own project files with the same
+    server, Codex a command run at setup. Codex keeps the network off for commands until the owner approves."""
+    FILES = (".cursor/mcp.json", ".gemini/settings.json")
+
+    def test_project_files_run_the_same_server(self):
+        args = json.loads(read(".mcp.json"))["mcpServers"]["playwright"]["args"]
+        for rel in self.FILES:
+            server = json.loads(read(rel))["mcpServers"]["playwright"]
+            self.assertEqual((server["command"], server["args"]), ("npx", args), rel)
+
+    def test_setup_adds_codex_and_points_at_the_files(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        self.assertIn("`codex mcp add playwright -- npx @playwright/mcp@", setup)
+        for word in self.FILES + ("trust",):
+            self.assertIn(word, setup)
+        self.assertLess(setup.index("codex mcp add"), setup.index("Do not start onboarding"))
+
+    def test_other_assistants_names_codex_permissions_and_the_browser_row_points_at_setup(self):
+        other = section(read("README.md"), "Other assistants")
+        for word in ("/permissions", "network"):
+            self.assertIn(word, other)
+        self.assertNotIn("behaves the same", other)
+        row = next(l for l in read("flow/tools.md").splitlines() if l.startswith("| Drive a browser |"))
+        self.assertIn("step 4", row)

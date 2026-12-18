@@ -750,3 +750,22 @@ class ChromeForTheBrowserTool(unittest.TestCase):
             self.assertIn("step 4", text)
             for word in self.INSTALL:
                 self.assertNotIn(word, text)
+
+
+class FreshMacSetup(unittest.TestCase):
+    """On a new Mac, git and python3 are stubs that each open the developer-tools dialog; setup checks with
+    xcode-select -p and installs once. Node.js without Homebrew comes from nodejs.org's own LTS installer."""
+
+    def test_developer_tools_are_installed_once_before_git(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in ("`xcode-select -p`", "`xcode-select --install`", "git and Python 3.9"):
+            self.assertIn(word, setup)
+        self.assertLess(setup.index("`xcode-select --install`"), setup.index("`git --version`"))
+        macos = next(l for l in section(read("flow/tools.md"), "Python setup").splitlines() if "**macOS**" in l)
+        self.assertIn("step 3", macos)
+        self.assertNotIn("xcode-select --install", macos)
+
+    def test_node_without_homebrew_downloads_the_lts_installer(self):
+        setup = section(read("README.md"), "Set up for an AI assistant")
+        for word in ("https://nodejs.org/dist/index.json", "https://nodejs.org/dist/$v/node-$v.pkg", "open ~/Downloads/node-$v.pkg"):
+            self.assertIn(word, setup)

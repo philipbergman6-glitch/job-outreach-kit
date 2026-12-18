@@ -332,12 +332,11 @@ class AskWhenNeeded(unittest.TestCase):
     def test_deferred_topics_sit_under_when_first_needed(self):
         six = read("ONBOARDING.md").split("## 6. Coaching interview")[1].split("## 7.")[0]
         before, later = six.split("### When first needed")
-        for topic in ("**Who they know.**", "**Timeline.**", "**Trade-offs.**", "**Stretch.**",
-                      "**Form answers.**", "**Pace.**"):
+        for topic in ("**Who they know.**", "**Timeline.**", "**Trade-offs.**", "**Stretch.**", "**Pace.**"):
             self.assertIn(topic, later)
             self.assertNotIn(topic, before)
         for topic in ("**The story.**", "**Hooks, in full.**", "**CV fit.**", "**Their LinkedIn profile.**",
-                      "**Current role line.**", "**Off limits.**", "**Voice and languages.**"):
+                      "**Current role line.**", "**Off limits.**", "**Voice and languages.**", "**Form answers.**"):
             self.assertIn(topic, before)
         self.assertIn("ask when needed", later)
 
@@ -371,6 +370,45 @@ class SessionStartChecks(unittest.TestCase):
         eight = section(read("ONBOARDING.md"), "8. Email finding and sending")
         self.assertNotIn("tracker.py init", eight)
         self.assertNotIn("tracker files", eight)
+
+
+class SignInHidesThePassword(unittest.TestCase):
+    """A controlled-browser snapshot shows a typed password in plain text (Playwright MCP, seen
+    2026-12-18: `textbox "Password": <typed value>`): no browser action while the owner signs in."""
+
+    def test_step_seven_waits_for_the_sign_in(self):
+        line = next(l for l in section(read("ONBOARDING.md"), "7. Accounts and permissions").splitlines()
+                    if l.startswith("Any yes →"))
+        for word in ("no snapshot", "until they say they are signed in", "password"):
+            self.assertIn(word, line)
+
+
+class StepSixOrder(unittest.TestCase):
+    """Step 6 numbers its questions in the order they are asked, what is asked now above
+    "When first needed", and every citation of an item names the right one."""
+    CITES = {"flow/apply.md": "Who they know", "scripts/network.py": "Who they know",
+             "flow/review.md": "CV fit", "playbooks/cv-template.html": "CV fit"}
+
+    def items(self):
+        six = section(read("ONBOARDING.md"), "6. Coaching interview")
+        return six, {int(n): t for n, t in re.findall(r"^(\d+)\. \*\*([^*]+?)\.?\*\*", six, re.M)}
+
+    def test_items_run_in_order(self):
+        six, items = self.items()
+        found = [int(n) for n in re.findall(r"^(\d+)\. \*\*", six, re.M)]
+        self.assertEqual(found, list(range(1, 15)))
+        before, later = six.split("### When first needed")
+        self.assertIn("**Form answers.**", before)
+        self.assertEqual(max(int(n) for n in re.findall(r"^(\d+)\. \*\*", before, re.M)) + 1,
+                         min(int(n) for n in re.findall(r"^(\d+)\. \*\*", later, re.M)))
+
+    def test_every_citation_names_its_item(self):
+        _, items = self.items()
+        for rel, title in self.CITES.items():
+            nums = re.findall(r"step 6,? item (\d+)", read(rel))
+            self.assertTrue(nums, rel)
+            for n in nums:
+                self.assertTrue(items[int(n)].startswith(title), f"{rel}: item {n} is {items[int(n)]!r}")
 
 
 class MailServerTestedOnce(unittest.TestCase):

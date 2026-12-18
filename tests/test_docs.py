@@ -599,7 +599,7 @@ class BrowserSetup(unittest.TestCase):
         server = json.loads(read(".mcp.json"))["mcpServers"]["playwright"]
         self.assertEqual(server["type"], "stdio")
         self.assertEqual(server["command"], "npx")
-        self.assertIn("@playwright/mcp@latest", server["args"])
+        self.assertRegex(server["args"][0], r"^@playwright/mcp@\d+\.\d+\.\d+$")
         self.assertFalse([a for a in server["args"] if "headless" in a])
 
     INSTALL = ("`brew --version`", "`brew install node`", "`winget install -e --id OpenJS.NodeJS.LTS`", "`nodejs.org`")
@@ -613,7 +613,7 @@ class BrowserSetup(unittest.TestCase):
     def test_fast_path_verifies_and_falls_back(self):
         fast = section(read("flow/tools.md"), "Claude Code fast path")
         for word in ("`.mcp.json`", "`node --version`", "§ Set up for an AI assistant", "quits it fully", "approves it",
-                     "`claude mcp add playwright -- npx @playwright/mcp@latest`", "sign-ins per kit folder"):
+                     "`claude mcp add playwright -- npx @playwright/mcp@", "sign-ins per kit folder"):
             self.assertIn(word, fast)
         for word in self.INSTALL:
             self.assertNotIn(word, fast)
@@ -701,3 +701,29 @@ class CvLayoutLine(unittest.TestCase):
         cv = line.split("`cv.py`")[1].split("`hunter.py`")[0]
         for word in ("headless", "@page"):
             self.assertIn(word, cv)
+
+
+class PinnedBrowserTool(unittest.TestCase):
+    """Every assistant runs the same tested Playwright MCP release, never @latest; one place says how to bump it."""
+    PIN = re.compile(r"@playwright/mcp@([0-9A-Za-z.\-]+)")
+
+    def pinned(self):
+        args = json.loads(read(".mcp.json"))["mcpServers"]["playwright"]["args"]
+        version = self.PIN.search(" ".join(args)).group(1)
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        return version
+
+    def test_every_mention_holds_the_pinned_version(self):
+        version = self.pinned()
+        files = [p for p in REPO.rglob("*") if p.is_file() and p.suffix in (".md", ".json")
+                 and ".git" not in p.parts and "profile" not in p.parts and "outreach" not in p.parts]
+        seen = {}
+        for p in files:
+            for v in self.PIN.findall(p.read_text(encoding="utf-8")):
+                seen.setdefault(v, []).append(str(p.relative_to(REPO)))
+        self.assertEqual(set(seen), {version}, seen)
+
+    def test_tools_md_says_how_to_bump_it(self):
+        notes = section(read("flow/tools.md"), "Browser notes")
+        for word in ("npm view @playwright/mcp version", "tests/test_docs.py"):
+            self.assertIn(word, notes)

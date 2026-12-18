@@ -299,7 +299,7 @@ def load_profile(path=None):
     scan["messages"] = own
     left = _placeholders(scan)
     if left:
-        die(f"{path}: unfilled placeholder(s): {left[:3]}")
+        die(f"{path}: {len(left)} unfilled placeholder(s): {left}")
     if not ADDRESS.fullmatch(p["email"].strip()):
         die(f"{path}: email '{p['email']}' is not an address")
     from portfolio import load_catalog
@@ -336,7 +336,7 @@ def load_profile(path=None):
             die(f"{path}: unknown languages.{lang} keys {sorted(bad)}; allowed: {sorted(set(DEFAULTS) | set(LANG_ONLY))}")
         left = _placeholders({"languages": {lang: over}})
         if left:
-            die(f"{path}: unfilled placeholder(s) in languages.{lang}: {left[:3]}")
+            die(f"{path}: {len(left)} unfilled placeholder(s) in languages.{lang}: {left}")
         sig = over.get("signature_name", "")
         names = over.get("hook_names", {})
         if not isinstance(sig, str):

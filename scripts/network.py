@@ -45,7 +45,7 @@ def load(path):
     p = Path(path)
     if not p.is_file():
         die(f"{p} missing: export the owner's LinkedIn connections and save them there "
-            f"(ONBOARDING.md step 6, item 6)")
+            f"(ONBOARDING.md step 6, item 10)")
     lines = read_text(p, export=True).splitlines()
     at = next((i for i, l in enumerate(lines) if l.lstrip('"').startswith("First Name")), None)
     if at is None:

@@ -258,8 +258,18 @@ class OwnerSteps(unittest.TestCase):
     def test_finder_keys_have_a_path(self):
         line = next(l for l in section(read("ONBOARDING.md"), "8. Email finding and sending")
                     .splitlines() if "**Optional finders" in l)
-        self.assertIn("controlled browser", line)
         self.assertIn("API", line)
+        self.assertIn("own browser", line)
+
+    def test_secret_pages_open_in_the_owners_own_browser(self):
+        """The controlled browser returns each page's text to the assistant, a key included: every page
+        that shows a key, token or app password opens in the owner's own browser."""
+        eight = section(read("ONBOARDING.md"), "8. Email finding and sending")
+        self.assertNotIn("controlled browser", eight)
+        intro = eight.split("\n1. ")[0]
+        for word in ("own browser", "`open <url>`", "`start <url>`", "`xdg-open <url>`", "API key", "token",
+                     "app password"):
+            self.assertIn(word, intro)
 
     def test_linkedin_url_has_a_path(self):
         line = next(l for l in section(read("ONBOARDING.md"), "6. Coaching interview").splitlines()
@@ -322,12 +332,11 @@ class AskWhenNeeded(unittest.TestCase):
     def test_deferred_topics_sit_under_when_first_needed(self):
         six = read("ONBOARDING.md").split("## 6. Coaching interview")[1].split("## 7.")[0]
         before, later = six.split("### When first needed")
-        for topic in ("**Who they know.**", "**Timeline.**", "**Trade-offs.**", "**Stretch.**",
-                      "**Form answers.**", "**Pace.**"):
+        for topic in ("**Who they know.**", "**Timeline.**", "**Trade-offs.**", "**Stretch.**", "**Pace.**"):
             self.assertIn(topic, later)
             self.assertNotIn(topic, before)
         for topic in ("**The story.**", "**Hooks, in full.**", "**CV fit.**", "**Their LinkedIn profile.**",
-                      "**Current role line.**", "**Off limits.**", "**Voice and languages.**"):
+                      "**Current role line.**", "**Off limits.**", "**Voice and languages.**", "**Form answers.**"):
             self.assertIn(topic, before)
         self.assertIn("ask when needed", later)
 
@@ -338,6 +347,79 @@ class AskWhenNeeded(unittest.TestCase):
         two = read("ONBOARDING.md").split("# Session 2: ready to apply")[1].split("## 6.")[0]
         for word in ("**Quick start:**", "**Full setup:**", "Step 7 deferred", "Step 9 deferred", "Step 10 done"):
             self.assertIn(word, two)
+
+
+class SessionStartChecks(unittest.TestCase):
+    """AGENTS.md start checks run once `Step 5 done`; session 1 sets up what each one reads."""
+
+    def agents_step(self, n):
+        return next(l for l in section(read("AGENTS.md"), "Start of every session").splitlines()
+                    if l.startswith(f"{n}. "))
+
+    def test_step_two_names_its_marker(self):
+        two = self.agents_step(2)
+        self.assertTrue(two.startswith("2. `Step 5 done` →"), two)
+        self.assertNotIn("Onboarded", two)
+        for cmd in ("tracker.py due", "watch.py run"):
+            self.assertIn(cmd, two)
+
+    def test_session_one_creates_the_tracker_files(self):
+        four = section(read("ONBOARDING.md"), "4. Write the first profile")
+        self.assertIn("python3 scripts/tracker.py init", four)
+        self.assertIn("tracker files", four.split("**Done when**")[1])
+        eight = section(read("ONBOARDING.md"), "8. Email finding and sending")
+        self.assertNotIn("tracker.py init", eight)
+        self.assertNotIn("tracker files", eight)
+
+
+class SignInHidesThePassword(unittest.TestCase):
+    """A controlled-browser snapshot shows a typed password in plain text (Playwright MCP, seen
+    2026-12-18: `textbox "Password": <typed value>`): no browser action while the owner signs in."""
+
+    def test_step_seven_waits_for_the_sign_in(self):
+        line = next(l for l in section(read("ONBOARDING.md"), "7. Accounts and permissions").splitlines()
+                    if l.startswith("Any yes →"))
+        for word in ("no snapshot", "until they say they are signed in", "password"):
+            self.assertIn(word, line)
+
+
+class StepSixOrder(unittest.TestCase):
+    """Step 6 numbers its questions in the order they are asked, what is asked now above
+    "When first needed", and every citation of an item names the right one."""
+    CITES = {"flow/apply.md": "Who they know", "scripts/network.py": "Who they know",
+             "flow/review.md": "CV fit", "playbooks/cv-template.html": "CV fit"}
+
+    def items(self):
+        six = section(read("ONBOARDING.md"), "6. Coaching interview")
+        return six, {int(n): t for n, t in re.findall(r"^(\d+)\. \*\*([^*]+?)\.?\*\*", six, re.M)}
+
+    def test_items_run_in_order(self):
+        six, items = self.items()
+        found = [int(n) for n in re.findall(r"^(\d+)\. \*\*", six, re.M)]
+        self.assertEqual(found, list(range(1, 15)))
+        before, later = six.split("### When first needed")
+        self.assertIn("**Form answers.**", before)
+        self.assertEqual(max(int(n) for n in re.findall(r"^(\d+)\. \*\*", before, re.M)) + 1,
+                         min(int(n) for n in re.findall(r"^(\d+)\. \*\*", later, re.M)))
+
+    def test_every_citation_names_its_item(self):
+        _, items = self.items()
+        for rel, title in self.CITES.items():
+            nums = re.findall(r"step 6,? item (\d+)", read(rel))
+            self.assertTrue(nums, rel)
+            for n in nums:
+                self.assertTrue(items[int(n)].startswith(title), f"{rel}: item {n} is {items[int(n)]!r}")
+
+
+class MailServerTestedOnce(unittest.TestCase):
+    """Step 1 tests the mail server (flow/tools.md row); step 8 reads that result, never reruns it."""
+
+    def test_step_eight_reuses_step_one(self):
+        eight = section(read("ONBOARDING.md"), "8. Email finding and sending")
+        self.assertNotIn("emails.py mx", eight)
+        self.assertNotIn("emails.py probe", eight)
+        self.assertIn('"Check a mail server"', eight)
+        self.assertIn("| Check a mail server |", read("flow/tools.md"))
 
 
 if __name__ == "__main__":

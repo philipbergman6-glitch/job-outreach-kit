@@ -56,6 +56,7 @@ default smtp.gmail.com:465; for draft, IMAP_HOST, IMAP_PORT, default imap.gmail.
 Hard-fails on anything missing."""
 import argparse
 import hashlib
+import hmac
 import html
 import imaplib
 import json
@@ -83,6 +84,8 @@ from validate import SENT_OUTSIDE, check, is_none, load_profile, messages_for, p
 APPROVAL_MINUTES = 30
 NUDGE_AFTER_DAYS = 7  # the nudge says "I wrote last week"
 CODE_TRIES = 3
+CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"  # no 0/O, 1/I/L: 31 signs, 8 of them, about 8.5e11 codes
+KDF_ROUNDS = 200_000  # PBKDF2-SHA256 rounds per guess
 STAMP = "%Y-%m-%dT%H:%M:%SZ"
 OUT = ROOT / "outreach"
 PENDING = OUT / "pending.json"
@@ -734,8 +737,53 @@ def page(apps, profile, code):
     return "\n".join(out)
 
 
-def code_hash(salt, code):
-    return hashlib.sha256((salt + code).encode()).hexdigest()
+def new_code():
+    c = "".join(secrets.choice(CODE_CHARS) for _ in range(8))
+    return f"{c[:4]}-{c[4:]}"
+
+
+def read_code(text):
+    """The owner's words ("send K7MQ-4XRT", "k7mq 4xrt") → the code's 8 characters, or None."""
+    for t in (text or "", re.sub(r"^\s*send\s+", "", text or "", flags=re.I)):
+        t = re.sub(r"[\s-]", "", t).upper()
+        if len(t) == 8 and all(ch in CODE_CHARS for ch in t):
+            return t
+    return None
+
+
+def code_key(salt, code):
+    """Derivable only from the code on the owner's page; slow, so pending.json cannot be searched for it."""
+    return hashlib.pbkdf2_hmac("sha256", code.encode(), bytes.fromhex(salt), KDF_ROUNDS)
+
+
+def check_of(key):
+    return hashlib.sha256(key).hexdigest()
+
+
+def carries_code(ap, pend, folder):
+    """approval.json holds the key that only the owner's code derives, for the preview pending.json
+    records: a hand-written one, even with the messages' correct sha256, does not."""
+    entry = next((p for p in (pend or {}).get("apps", []) if Path(p["folder"]) == folder), None)
+    if not pend or not pend.get("approved") or not entry or entry["sha"] != ap.get("sha256") \
+            or entry["keys"] != ap.get("keys") or not isinstance(ap.get("proof"), str):
+        return False
+    try:
+        key = bytes.fromhex(ap["proof"])
+    except ValueError:
+        return False
+    return hmac.compare_digest(check_of(key), pend["check"])
+
+
+def settle_pending():
+    """Once an approval is used, drop its application from pending.json; delete the file when none is left."""
+    pend = read_json(PENDING, None, dict)
+    if not pend or not pend.get("approved"):
+        return
+    left = [p for p in pend["apps"] if (Path(p["folder"]) / "approval.json").exists()]
+    if left:
+        write_json(PENDING, dict(pend, apps=left))
+    else:
+        PENDING.unlink()
 
 
 def cmd_preview(a, profile):
@@ -745,13 +793,15 @@ def cmd_preview(a, profile):
                         lambda f: a.repeat_ok, drafted_unsent=lambda f: a.drafted_unsent)
     n = sum(len(x["items"]) for x in apps)
     cap_check(profile, book, n)
-    for x in apps:  # a new preview replaces any earlier green light for these applications
-        (x["folder"] / "approval.json").unlink(missing_ok=True)
-    code, salt = f"{secrets.randbelow(10 ** 6):06d}", secrets.token_hex(8)
+    # a new preview replaces the earlier code, and with it every approval that code gave
+    old = read_json(PENDING, None, dict) or {}
+    for f in [Path(p["folder"]) for p in old.get("apps", [])] + [x["folder"] for x in apps]:
+        (f / "approval.json").unlink(missing_ok=True)
+    code, salt = new_code(), secrets.token_hex(16)
     OUT.mkdir(exist_ok=True)
     write_json(PENDING, {
-        "created": now().strftime(STAMP), "salt": salt, "code_hash": code_hash(salt, code),
-        "tries": 0, "repeat_ok": bool(a.repeat_ok), "drafted_unsent": bool(a.drafted_unsent),
+        "created": now().strftime(STAMP), "salt": salt, "check": check_of(code_key(salt, code.replace("-", ""))),
+        "approved": None, "tries": 0, "repeat_ok": bool(a.repeat_ok), "drafted_unsent": bool(a.drafted_unsent),
         "apps": [{"folder": str(x["folder"]), "sha": x["sha"], "keys": [i["key"] for i in x["items"]]}
                  for x in apps]})
     PAGE.write_text(page(apps, profile, code), encoding="utf-8")
@@ -770,14 +820,18 @@ def cmd_approve(a, profile):
     if not a.quote or not a.quote.strip():
         die("approve needs --quote with the owner's approving words, verbatim")
     pend = read_json(PENDING, None, dict)
-    if not pend:
+    if not pend or pend.get("approved"):
         die("no preview is waiting. Run preview; the owner reads their page and gives you its code")
     age = minutes_since(pend.get("created"), PENDING)
     if age > APPROVAL_MINUTES:
         PENDING.unlink()
         die(f"that preview is {int(age)} minutes old (limit {APPROVAL_MINUTES}). Run preview again")
-    code = re.sub(r"\D", "", a.code or "")
-    if code_hash(pend["salt"], code) != pend["code_hash"]:
+    code = read_code(a.code)
+    if not code:
+        die(f"{a.code!r} is not a code: the page shows 8 letters and digits, like K7MQ-4XRT. That cost no "
+            f"try; ask the owner to read the code on their page")
+    key = code_key(pend["salt"], code)
+    if not hmac.compare_digest(check_of(key), pend["check"]):
         pend["tries"] += 1
         if pend["tries"] >= CODE_TRIES:
             PENDING.unlink()
@@ -798,10 +852,10 @@ def cmd_approve(a, profile):
     for x in apps:
         write_json(x["folder"] / "approval.json", {
             "sha256": x["sha"], "at": at, "quote": a.quote.strip(), "repeat_ok": pend["repeat_ok"],
-            "drafted_unsent": bool(pend.get("drafted_unsent")),
+            "drafted_unsent": bool(pend.get("drafted_unsent")), "proof": key.hex(),
             "keys": [i["key"] for i in x["items"]], "recipients": [i["to"] for i in x["items"]]})
         print(f"approved {x['folder'].name}: {[i['to'] for i in x['items']]}")
-    PENDING.unlink()
+    write_json(PENDING, dict(pend, approved=at))  # kept: send checks each approval's proof against it
     print(f"valid {APPROVAL_MINUTES} minutes, for one send: "
           f"mail.py send {' '.join(x['folder'].name for x in apps)}")
 
@@ -813,12 +867,17 @@ def cmd_send(a, profile):
 
 def _send(a, profile):
     want = {}
+    pend = read_json(PENDING, None, dict)
     for s in a.slugs:
         f = folder_of(s)
         ap = read_json(f / "approval.json", None, dict)
         if not ap:
             die(f"{f.name}: not approved, or its approved emails have already gone (mail.py status "
                 f"{f.name}). Otherwise: preview, the owner reads their page and gives you its code, approve")
+        if not carries_code(ap, pend, f):
+            die(f"{f.name}: its approval is not the owner's code: mail.py approve did not write it for the "
+                f"preview now waiting. Nothing was sent. Tell the owner; then preview, the owner reads "
+                f"their page and gives you its code, approve")
         age = minutes_since(ap.get("at"), f / "approval.json")
         if age > APPROVAL_MINUTES:
             die(f"{f.name}: the approval is {int(age)} minutes old (limit {APPROVAL_MINUTES}). "
@@ -883,7 +942,10 @@ def _send(a, profile):
         for n, i in enumerate(x["items"]):
             msg = build(profile, cfg["MAIL_ADDRESS"], i, cv)
             msgs.append((msg, record(x, i, msg["Message-ID"], n == len(x["items"]) - 1)))
-    smtp_send(cfg, msgs)
+    try:
+        smtp_send(cfg, msgs)
+    finally:
+        settle_pending()
     print(f"done: {len(msgs)} email(s) sent")
 
 
@@ -962,6 +1024,8 @@ def cmd_status(a, profile):
         ap = read_json(folder / "approval.json", None, dict)
         if not ap:
             state = "no"
+        elif not carries_code(ap, read_json(PENDING, None, dict), folder):
+            state = "not the owner's code (mail.py approve did not write it for the preview now waiting)"
         elif ap.get("sha256") != digest(folder, meta, profile):
             state = "stale (text, CV or profile.json changed)"
         elif minutes_since(ap.get("at"), folder / "approval.json") > APPROVAL_MINUTES:

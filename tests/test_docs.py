@@ -185,27 +185,49 @@ class SendRoutes(unittest.TestCase):
 
 class ConnectorSendBan(unittest.TestCase):
     """A mail connector's send functions stay unused; in Claude Code the settings file blocks
-    them, while drafts stay allowed. Other assistants rely on the rule alone."""
+    them, while drafts stay allowed. Other assistants rely on the rule alone.
+
+    The deny rules are tool-name globs (code.claude.com/docs/en/permissions § Tool name wildcards:
+    "Deny and ask rules also accept glob patterns in the tool-name position"), so a send tool added
+    later under another name is denied too. The Claude Gmail connector seen on 2026-12-18 had no
+    send tool at all: create_draft, update_draft, delete_draft, get_draft, list_drafts,
+    search_threads, get_thread, get_message, download_gmail_attachment and label, spam and trash
+    tools. Globs match case-sensitively (seen live 2026-12-18: a deny `mcp__*MAIL*__*drafts*` left
+    list_drafts working), so each verb is denied in both cases."""
 
     SEND = ("mcp__claude_ai_Gmail__send_message", "mcp__claude_ai_Gmail__reply",
-            "mcp__claude_ai_Gmail__forward")
-    DRAFT = ("mcp__claude_ai_Gmail__create_draft", "mcp__claude_ai_Gmail__update_draft")
+            "mcp__claude_ai_Gmail__forward", "mcp__claude_ai_Gmail__send_draft",
+            "mcp__claude_ai_Gmail__reply_all", "mcp__gmail__send_email", "mcp__gmail__sendEmail",
+            "mcp__email__reply_to_message", "mcp__claude_ai_Gmail__forward_thread",
+            "mcp__Mail__SendEmail", "mcp__email__ReplyAll", "mcp__gmail__ForwardMessage")
+    KEEP = ("mcp__claude_ai_Gmail__create_draft", "mcp__claude_ai_Gmail__update_draft",
+            "mcp__claude_ai_Gmail__delete_draft", "mcp__claude_ai_Gmail__get_draft",
+            "mcp__claude_ai_Gmail__list_drafts", "mcp__claude_ai_Gmail__search_threads",
+            "mcp__claude_ai_Gmail__get_thread", "mcp__claude_ai_Gmail__get_message",
+            "mcp__claude_ai_Gmail__download_gmail_attachment", "mcp__playwright__browser_navigate",
+            "mcp__playwright__browser_fill_form", "mcp__playwright__browser_click")
+    DRAFT = KEEP[:2]
+
+    def settings(self):
+        return json.loads(read(".claude/settings.json"))["permissions"]
 
     def deny(self):
-        return json.loads(read(".claude/settings.json"))["permissions"]["deny"]
+        return self.settings()["deny"]
+
+    def blocked_by(self, tool, rules):
+        import fnmatch
+        return [r for r in rules if r.startswith("mcp__") and fnmatch.fnmatchcase(tool, r)]
 
     def test_settings_deny_the_gmail_connector_send_tools(self):
         for tool in self.SEND:
-            self.assertIn(tool, self.deny())
+            self.assertTrue(self.blocked_by(tool, self.deny()), tool)
 
-    def test_settings_keep_drafts_allowed(self):
-        settings = json.loads(read(".claude/settings.json"))
-        blocked = settings["permissions"]["deny"] + settings["permissions"].get("ask", [])
-        def covers(rule, tool):
-            server = tool.rsplit("__", 1)[0]
-            return rule in (tool, server) or (rule.endswith("*") and tool.startswith(rule[:-1]))
+    def test_settings_keep_drafts_reading_and_the_browser_allowed(self):
+        p = self.settings()
+        for tool in self.KEEP:
+            self.assertEqual(self.blocked_by(tool, p["deny"] + p.get("ask", [])), [], tool)
         for tool in self.DRAFT:
-            self.assertEqual([r for r in blocked if covers(r, tool)], [], tool)
+            self.assertIn(tool, p["allow"])
 
     def test_tools_md_says_other_assistants_rely_on_the_rule(self):
         tools = read("flow/tools.md")
@@ -904,3 +926,103 @@ class OtherAssistantsGetTheBrowser(unittest.TestCase):
         self.assertNotIn("behaves the same", other)
         row = next(l for l in read("flow/tools.md").splitlines() if l.startswith("| Drive a browser |"))
         self.assertIn("step 4", row)
+
+
+class Safeguards(unittest.TestCase):
+    """What the docs say about the safeguards matches what .claude/ and mail.py do."""
+    E = "." + "env"
+
+    def guard(self, command):
+        import subprocess
+        import sys
+        call = json.dumps({"tool_name": "Bash", "cwd": str(REPO), "tool_input": {"command": command}})
+        return subprocess.run([sys.executable, str(REPO / ".claude" / "hooks" / "guard.py")],
+                              input=call.encode("utf-8"), capture_output=True, timeout=30).returncode
+
+    def test_every_documented_command_passes_the_guard(self):
+        """The kit's own commands never name a guarded file: the scripts open those themselves."""
+        docs = ["AGENTS.md", "README.md", "ONBOARDING.md"] + [
+            str(p.relative_to(REPO)) for d in ("flow", "playbooks") for p in sorted((REPO / d).glob("*.md"))]
+        spans = {s for rel in docs for s in re.findall(r"`([^`\n]+)`", read(rel)) if " " in s}
+        for rel in docs:  # and every line of a fenced block
+            for block in re.findall(r"^```[^\n]*\n(.*?)^```", read(rel), re.M | re.S):
+                spans |= {line.strip() for line in block.splitlines() if line.strip()}
+        self.assertGreater(len(spans), 100)
+        self.assertEqual([s for s in sorted(spans) if self.guard(s) != 0], [])
+
+    def test_send_md_and_onboarding_make_the_secrets_file_with_the_command_the_guard_allows(self):
+        send = next(l for l in read("flow/send.md").splitlines() if l.startswith("2. Create `" + self.E))
+        eight = next(l for l in section(read("ONBOARDING.md"), "8. Email finding and sending").splitlines()
+                     if l.startswith("`" + self.E + "` holds"))
+        for line in (send, eight):
+            make = re.search(r"`(python3 -c [^`]+)`", line).group(1)
+            self.assertEqual(self.guard(make), 0)
+            self.assertNotIn("Copy `" + self.E, line)
+        self.assertNotEqual(self.guard(f"cp {self.E}.example {self.E}"), 0)
+
+    def test_the_code_in_send_md_has_the_form_mail_py_makes(self):
+        import importlib
+        import sys
+        sys.path.insert(0, str(REPO / "scripts"))
+        try:
+            mail = importlib.import_module("mail")
+        finally:
+            sys.path.remove(str(REPO / "scripts"))
+        said = re.search(r'\("send ([^")]+)"\)', read("flow/send.md")).group(1)
+        self.assertIsNotNone(mail.read_code(said), said)
+        self.assertRegex(mail.new_code(), r"^[A-Z2-9]{4}-[A-Z2-9]{4}$")
+
+    def test_send_md_names_both_code_refusals(self):
+        table = section(read("flow/send.md"), "What the script refuses, and the branch for each")
+        for words in ("wrong code", "is not a code", "not the owner's code"):
+            self.assertIn(words, table)
+
+    def test_the_app_password_page_opens_in_the_owners_own_browser(self):
+        """A live test showed the controlled browser's page snapshot carrying a typed password."""
+        step = next(l for l in read("flow/send.md").splitlines() if "myaccount.google.com/apppasswords" in l)
+        for words in ("own browser", "open https://myaccount.google.com/apppasswords",
+                      "start https://myaccount.google.com/apppasswords",
+                      "xdg-open https://myaccount.google.com/apppasswords", "never the browser you control"):
+            self.assertIn(words, step)
+
+    def test_readme_says_what_a_permission_prompt_is_and_what_to_choose(self):
+        line = next(l for l in section(read("README.md"), "Good to know").splitlines()
+                    if l.startswith("- **Permission prompts.**"))
+        for words in ("Yes", "No", "mail.py send"):
+            self.assertIn(words, line)
+
+    def test_readme_says_exactly_what_guards_the_secrets_file(self):
+        data = section(read("README.md"), "Your data")
+        self.assertIn(".claude/settings.json", data)
+        self.assertIn("hook", data)
+        self.assertIn("a program", data)  # the honest limit: a program it writes is not checked
+        self.assertIn("heuristic", data)
+
+    def test_readme_setup_says_the_same_about_the_secrets_file(self):
+        step = next(l for l in section(read("README.md"), "Set up for an AI assistant").splitlines()
+                    if l.startswith("5. "))
+        for words in ("file tools may not open", "a hook refuses shell commands that name it or could reach it",
+                      "send, reply or forward"):
+            self.assertIn(words, step)
+
+    def test_agents_green_light_names_the_hook_and_the_proof(self):
+        line = next(l for l in section(read("AGENTS.md"), "Rules").splitlines() if l.startswith("- **Green light.**"))
+        for words in ("hook", "heuristic", "approve", "nothing technical stops every way"):
+            self.assertIn(words, line)
+
+    def test_settings_allow_the_routine_and_ask_before_mail_py_send(self):
+        p = json.loads(read(".claude/settings.json"))["permissions"]
+        for py in ("python3", "python", "py -3"):
+            self.assertIn(f"Bash({py} scripts/*)", p["allow"])
+            self.assertIn(f"Bash({py} scripts/mail.py send *)", p["ask"])
+            self.assertIn(f"PowerShell({py} scripts/mail.py send *)", p["ask"])
+        for rule in ("WebSearch", "WebFetch", "mcp__playwright__*"):
+            self.assertIn(rule, p["allow"])
+
+    def test_settings_run_the_guard_for_both_shell_tools_and_block_when_it_fails(self):
+        hooks = json.loads(read(".claude/settings.json"))["hooks"]["PreToolUse"]
+        self.assertEqual(sorted(h["matcher"] for h in hooks), ["Bash", "PowerShell"])
+        for h in hooks:
+            for c in h["hooks"]:
+                self.assertEqual(c.get("onFailure"), "block")
+                self.assertIn(".claude/hooks/guard.", c["command"] + " ".join(c.get("args", [])))

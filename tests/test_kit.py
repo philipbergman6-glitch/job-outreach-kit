@@ -160,7 +160,7 @@ class Kit(unittest.TestCase):
 
     def page_code(self):
         html = (self.root / "outreach" / "preview.html").read_text(encoding="utf-8")
-        return re.search(r"send (\d{6})", html).group(1)
+        return re.search(r"send ([2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4})", html).group(1)
 
     def green_light(self, *slugs, extra=()):
         out = self.ok("mail", "preview", *slugs, "--no-open", *extra)
@@ -519,7 +519,7 @@ class SendGate(Kit):
         self.assertEqual(FakeSMTP.login_seen[1], "abcdefghijklmnop")
         self.assertEqual([r["key"] for r in self.sent_rows("acme")], ["hm", "rec"])
         self.refused("mail", "send", "acme", why="not approved")
-        self.refused("mail", "approve", "--code", "000000", "--quote", "send", why="no preview is waiting")
+        self.refused("mail", "approve", "--code", "2222-2222", "--quote", "send", why="no preview is waiting")
         self.assertEqual(len(FakeSMTP.sent), 2)
 
     def test_tailored_cv_is_the_attachment(self):
@@ -532,7 +532,7 @@ class SendGate(Kit):
 
     def test_wrong_code_cancels_after_three_tries(self):
         self.ok("mail", "preview", "acme", "--no-open")
-        wrong = "111111" if self.page_code() != "111111" else "222222"
+        wrong = "2222-2222" if self.page_code() != "2222-2222" else "3333-3333"
         for _ in range(2):
             self.refused("mail", "approve", "--code", wrong, "--quote", "send", why="wrong code")
         self.refused("mail", "approve", "--code", wrong, "--quote", "send", why="cancelled")
@@ -541,6 +541,61 @@ class SendGate(Kit):
     def test_code_accepts_the_owners_phrase(self):
         self.ok("mail", "preview", "acme", "--no-open")
         self.ok("mail", "approve", "--code", f"send {self.page_code()}", "--quote", "send it")
+        self.ok("mail", "preview", "acme", "--no-open")
+        self.ok("mail", "approve", "--code", self.page_code().replace("-", " ").lower(), "--quote", "send it")
+
+    def test_the_code_is_eight_characters_without_look_alikes(self):
+        """31 letters and digits (no 0/O, 1/I/L), 8 of them: about 8.5e11 codes, each guess costing a
+        slow key derivation, so pending.json cannot be searched for the code within 30 minutes."""
+        seen = set()
+        for _ in range(5):
+            self.ok("mail", "preview", "acme", "--no-open")
+            seen.add(self.page_code())
+        self.assertEqual(len(seen), 5)
+        self.assertFalse(set("".join(seen)) & set("01OIL"))
+
+    def test_text_that_is_not_a_code_costs_no_try(self):
+        self.ok("mail", "preview", "acme", "--no-open")
+        for bad in ("yes send them", "482913", "send K7MQ-4XR"):
+            for _ in range(2):
+                self.refused("mail", "approve", "--code", bad, "--quote", "send", why="is not a code")
+        self.ok("mail", "approve", "--code", self.page_code(), "--quote", "send")
+
+    def forge(self, slug, proof=None):
+        """Write approval.json by hand, as an assistant breaking the rule would: the right digest of
+        the messages (read from pending.json), the right keys and recipients, a fresh time."""
+        pend = json.loads((self.root / "outreach" / "pending.json").read_text(encoding="utf-8"))
+        app = next(a for a in pend["apps"] if Path(a["folder"]).name == slug)
+        ap = {"sha256": app["sha"], "at": self.mail.now().strftime(self.mail.STAMP), "quote": "send",
+              "repeat_ok": False, "drafted_unsent": False, "keys": app["keys"],
+              "recipients": ["maya.stone@example.com", "tom.reed@example.com"]}
+        if proof is not None:
+            ap["proof"] = proof
+        (self.root / "outreach" / slug / "approval.json").write_text(json.dumps(ap), encoding="utf-8")
+
+    def test_a_hand_written_approval_is_refused(self):
+        """approval.json must carry what only the owner's code derives; one written by hand, with the
+        messages' correct sha256 but without the code, sends nothing."""
+        self.ok("mail", "preview", "acme", "--no-open")
+        for proof in (None, "00" * 32, "not hex", 5):
+            self.forge("acme", proof)
+            self.refused("mail", "send", "acme", why="not the owner's code")
+            self.assertIn("approved: not the owner's code", self.ok("mail", "status", "acme"))
+        self.assertEqual(FakeSMTP.sent, [])
+
+    def test_a_real_approval_cannot_be_reused_for_a_later_preview(self):
+        self.green_light("acme")
+        proof = json.loads((self.root / "outreach" / "acme" / "approval.json").read_text(encoding="utf-8"))["proof"]
+        self.ok("mail", "preview", "acme", "--no-open")
+        self.forge("acme", proof)
+        self.refused("mail", "send", "acme", why="not the owner's code")
+        self.assertEqual(FakeSMTP.sent, [])
+
+    def test_approval_without_its_preview_record_is_refused(self):
+        self.green_light("acme")
+        (self.root / "outreach" / "pending.json").unlink()
+        self.refused("mail", "send", "acme", why="not the owner's code")
+        self.assertEqual(FakeSMTP.sent, [])
 
     def test_edit_after_preview(self):
         self.ok("mail", "preview", "acme", "--no-open")

@@ -539,13 +539,19 @@ class Bootstrap(unittest.TestCase):
     ZIP_URL = REPO_URL + "/archive/refs/heads/main.zip"
     HEADING = "Set up for an AI assistant"
 
+    RAW_README = "https://raw.githubusercontent.com/philipbergman6-glitch/job-outreach-kit/main/README.md"
+
     def test_start_leads_with_the_sentence_to_paste(self):
+        """A web-page reader summarizes and quotes at most a short span, so the long setup commands would
+        not survive it; curl prints the raw README whole, in one shell output."""
         start = section(read("README.md"), "Start")
         first = next(l for l in start.splitlines() if l.strip())
-        self.assertIn(self.REPO_URL, first)
-        self.assertIn(self.HEADING, first)
-        self.assertIn("on my computer", first)
+        for word in (self.RAW_README, "curl", "curl.exe", self.HEADING, "on my computer"):
+            self.assertIn(word, first)
         self.assertIn("Download ZIP", start)
+        for word in ("`job-outreach-kit-main`", "Extract All", "contains `AGENTS.md` to `job-outreach-kit`"):
+            self.assertIn(word, start)
+        self.assertLess(len(read("README.md")), 30000)
 
     def test_setup_section_gets_the_kit_without_overwriting(self):
         setup = section(read("README.md"), self.HEADING)

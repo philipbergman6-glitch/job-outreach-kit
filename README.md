@@ -32,9 +32,9 @@ People changing careers, or applying in two languages, should expect the second 
 
 ## Start
 
-Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up https://github.com/philipbergman6-glitch/job-outreach-kit on my computer: follow "Set up for an AI assistant" in its README.** It puts the kit in a folder named `job-outreach-kit` in your Documents (in your home folder when Documents syncs to iCloud or OneDrive), installs Python and Node.js if they are missing, tells you where, and asks you to open it again in that folder and type **continue**; onboarding starts there.
+Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up the job outreach kit on my computer: print https://raw.githubusercontent.com/philipbergman6-glitch/job-outreach-kit/main/README.md with curl (curl.exe on Windows) and follow its "Set up for an AI assistant".** It puts the kit in a folder named `job-outreach-kit` in your Documents (in your home folder when Documents syncs to iCloud or OneDrive), installs Python and Node.js if they are missing, tells you where, and asks you to open it again in that folder and type **continue**; onboarding starts there.
 
-By hand instead: click the green **Code** button on this page, then **Download ZIP**, unzip it into Documents (or your home folder, if Documents syncs to the cloud), open the folder in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
+By hand instead: click the green **Code** button on this page, then **Download ZIP**, and unzip it into Documents (or your home folder, if Documents syncs to the cloud). It unpacks to `job-outreach-kit-main` (on Windows, Extract All puts that inside a second folder of the same name): rename the one that contains `AGENTS.md` to `job-outreach-kit`, open it in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
 
 ### Other assistants
 

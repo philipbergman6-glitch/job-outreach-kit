@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
-MODS = ("_common", "network", "triage", "validate", "accounts", "cv", "hunter")
+MODS = ("_common", "network", "triage", "validate", "accounts", "cv", "hunter", "tracker")
 CSV_HEAD = "First Name,Last Name,URL,Email Address,Company,Position,Connected On\n"
 
 
@@ -107,6 +107,19 @@ class Encodings(Sandbox):
 
 
 
+
+
+class SessionStartAfterSessionOne(Sandbox):
+    """AGENTS.md runs tracker.py due at every start once `Step 5 done`; ONBOARDING.md step 4 runs
+    tracker.py init, so the first start after session 1 lists nothing due instead of a HARD-FAIL."""
+
+    def test_due_needs_init(self):
+        self.refused("tracker", "due", why=("followups.md missing", "tracker.py init"))
+
+    def test_due_after_init_is_quiet(self):
+        self.assertEqual(self.run_cmd("tracker", "init")[0], 0)
+        code, out, err = self.run_cmd("tracker", "due")
+        self.assertEqual((code, out.strip()), (0, "nothing due"), err)
 
 
 class NetworkCsv(Sandbox):

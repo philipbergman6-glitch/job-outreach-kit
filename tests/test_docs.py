@@ -340,6 +340,29 @@ class AskWhenNeeded(unittest.TestCase):
             self.assertIn(word, two)
 
 
+class SessionStartChecks(unittest.TestCase):
+    """AGENTS.md start checks run once `Step 5 done`; session 1 sets up what each one reads."""
+
+    def agents_step(self, n):
+        return next(l for l in section(read("AGENTS.md"), "Start of every session").splitlines()
+                    if l.startswith(f"{n}. "))
+
+    def test_step_two_names_its_marker(self):
+        two = self.agents_step(2)
+        self.assertTrue(two.startswith("2. `Step 5 done` →"), two)
+        self.assertNotIn("Onboarded", two)
+        for cmd in ("tracker.py due", "watch.py run"):
+            self.assertIn(cmd, two)
+
+    def test_session_one_creates_the_tracker_files(self):
+        four = section(read("ONBOARDING.md"), "4. Write the first profile")
+        self.assertIn("python3 scripts/tracker.py init", four)
+        self.assertIn("tracker files", four.split("**Done when**")[1])
+        eight = section(read("ONBOARDING.md"), "8. Email finding and sending")
+        self.assertNotIn("tracker.py init", eight)
+        self.assertNotIn("tracker files", eight)
+
+
 if __name__ == "__main__":
     unittest.main()
 

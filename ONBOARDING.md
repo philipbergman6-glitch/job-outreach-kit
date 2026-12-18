@@ -57,7 +57,9 @@ Write `profile/profile.json` from [`profile/profile.example.json`](profile/profi
 - `portfolio`, the catalog of the owner's work: one entry per hook from step 3; an unknown text stays `""` and `shareable` `false` until step 6. Owner on GitHub → `python3 scripts/portfolio.py github <user name>` suggests their public repositories; add only those they confirm are theirs and worth showing. An older profile with a `hooks` list → `python3 scripts/portfolio.py migrate` prints entries from `brief.md` → "Hooks"; fill the gaps with the owner, then replace `hooks`.
 - `watch` starts here, so new jobs show up from the next session, quick start included: the wish-list boards from step 3, `title` from "Targets" (local-language titles too), `location` a pattern of "Where" (with `remote` when they would work remotely), `days` 30. Step 9 adds the other sources.
 
-**Done when** `python3 scripts/validate.py --check-profile` prints `PROFILE OK`.
+Then `python3 scripts/tracker.py init`: it creates the four tracker files in `outreach/` that `tracker.py due` reads at every session start from now on.
+
+**Done when** `python3 scripts/validate.py --check-profile` prints `PROFILE OK` and the four tracker files exist.
 
 ## 5. First shortlist
 
@@ -132,9 +134,9 @@ Any yes → they sign in once in the browser window you control, typing the pass
 3. **Optional semantic search.** An Exa key (free monthly credit) lets `scripts/search.py people` find people by meaning; your own web search does it more slowly. Skip unless they want speed.
 4. **Sending.** [`flow/send.md`](flow/send.md) § Setup. Recommend B, drafts they read and send in their own mailbox: B1 with a Gmail app password, the CV attached by the script (recommended); B2 without one, through a connected mail tool, and they drag the CV in. Offer the script route (A) to an owner who would rather not open their mail for each email: the same app password, a preview page, and the emails leave when they give you its code. Connect Gmail too: it reads replies and bounces. The delivery test is in step 10.
 5. **Second language.** Messages in another language → `languages` in `profile.json`, one entry per language, written in it: `subject`, `greeting`, `closing`, `opener_regex`, `fallback_opener_regex`, `attachment_phrases`, `today_words`, `hook_names` (each hook's name), and `signature_name` when spelled differently. Each application's `messages.md` then says `language: <name>`; `--check-profile` checks the entry.
-6. `python3 scripts/tracker.py init`. Ask whether anyone, or any company, must never be written to (a current manager, a former employer); add each to `outreach/do-not-contact.md`.
+6. Ask whether anyone, or any company, must never be written to (a current manager, a former employer); add each to `outreach/do-not-contact.md`.
 
-**Done when** `emails.py mx` answered, the send route (A, B1, B2 or C) is written in `profile/onboarding.md`, the four tracker files exist, and `--check-profile` passes.
+**Done when** `emails.py mx` answered, the send route (A, B1, B2 or C) is written in `profile/onboarding.md`, and `--check-profile` passes.
 
 ## 9. Pick the job sources
 

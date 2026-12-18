@@ -732,7 +732,7 @@ class Safeguards(unittest.TestCase):
     def guard(self, command):
         import subprocess
         import sys
-        call = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+        call = json.dumps({"tool_name": "Bash", "cwd": str(REPO), "tool_input": {"command": command}})
         return subprocess.run([sys.executable, str(REPO / ".claude" / "hooks" / "guard.py")],
                               input=call.encode("utf-8"), capture_output=True, timeout=30).returncode
 
@@ -741,13 +741,20 @@ class Safeguards(unittest.TestCase):
         docs = ["AGENTS.md", "README.md", "ONBOARDING.md"] + [
             str(p.relative_to(REPO)) for d in ("flow", "playbooks") for p in sorted((REPO / d).glob("*.md"))]
         spans = {s for rel in docs for s in re.findall(r"`([^`\n]+)`", read(rel)) if " " in s}
+        for rel in docs:  # and every line of a fenced block
+            for block in re.findall(r"^```[^\n]*\n(.*?)^```", read(rel), re.M | re.S):
+                spans |= {line.strip() for line in block.splitlines() if line.strip()}
         self.assertGreater(len(spans), 100)
         self.assertEqual([s for s in sorted(spans) if self.guard(s) != 0], [])
 
-    def test_send_md_makes_the_secrets_file_with_the_command_the_guard_allows(self):
-        step = next(l for l in read("flow/send.md").splitlines() if l.startswith("2. Create `" + self.E))
-        make = re.search(r"`(python3 -c [^`]+)`", step).group(1)
-        self.assertEqual(self.guard(make), 0)
+    def test_send_md_and_onboarding_make_the_secrets_file_with_the_command_the_guard_allows(self):
+        send = next(l for l in read("flow/send.md").splitlines() if l.startswith("2. Create `" + self.E))
+        eight = next(l for l in section(read("ONBOARDING.md"), "8. Email finding and sending").splitlines()
+                     if l.startswith("`" + self.E + "` holds"))
+        for line in (send, eight):
+            make = re.search(r"`(python3 -c [^`]+)`", line).group(1)
+            self.assertEqual(self.guard(make), 0)
+            self.assertNotIn("Copy `" + self.E, line)
         self.assertNotEqual(self.guard(f"cp {self.E}.example {self.E}"), 0)
 
     def test_the_code_in_send_md_has_the_form_mail_py_makes(self):
@@ -786,10 +793,18 @@ class Safeguards(unittest.TestCase):
         self.assertIn(".claude/settings.json", data)
         self.assertIn("hook", data)
         self.assertIn("a program", data)  # the honest limit: a program it writes is not checked
+        self.assertIn("heuristic", data)
+
+    def test_readme_setup_says_the_same_about_the_secrets_file(self):
+        step = next(l for l in section(read("README.md"), "Set up for an AI assistant").splitlines()
+                    if l.startswith("5. "))
+        for words in ("file tools may not open", "a hook refuses shell commands that name it or could reach it",
+                      "send, reply or forward"):
+            self.assertIn(words, step)
 
     def test_agents_green_light_names_the_hook_and_the_proof(self):
         line = next(l for l in section(read("AGENTS.md"), "Rules").splitlines() if l.startswith("- **Green light.**"))
-        for words in ("hook", "approve", "nothing technical stops every way"):
+        for words in ("hook", "heuristic", "approve", "nothing technical stops every way"):
             self.assertIn(words, line)
 
     def test_settings_allow_the_routine_and_ask_before_mail_py_send(self):

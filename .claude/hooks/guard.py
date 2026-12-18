@@ -32,7 +32,7 @@ GUARDED = [(ENV,), ("outreach", "preview.html"), ("outreach", "pending.json")] +
 # Whole commands that never show the file's contents: make it from the template, never over an
 # existing one, or open it in the owner's text editor (flow/send.md § Setup, ONBOARDING.md step 8).
 # Not cp: the Edit deny rule on the file refuses cp, while a Python child process is not checked.
-MAKE = f"-c \"open('{ENV}', 'x').write(open('{ENV}.example').read())\""
+MAKE = f"-c \"open('{ENV}', 'x', encoding='utf-8').write(open('{ENV}.example', encoding='utf-8').read())\""
 ALLOWED = {f"open -e {ENV}", f"notepad {ENV}"} | {f"{py} {MAKE}" for py in ("python3", "python", "py -3")}
 SHELLS = ("Bash", "PowerShell")
 

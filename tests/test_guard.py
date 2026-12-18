@@ -11,7 +11,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 GUARD = REPO / ".claude" / "hooks" / "guard.py"
 SECRETS = "." + "env"  # spelled apart so no shell command in this repo's history names it
-MAKE = f"python3 -c \"open('{SECRETS}', 'x').write(open('{SECRETS}.example').read())\""
+MAKE = f"python3 -c \"open('{SECRETS}', 'x', encoding='utf-8').write(open('{SECRETS}.example', encoding='utf-8').read())\""
 
 
 def call(payload, tool="Bash"):

@@ -723,3 +723,88 @@ class CvLayoutLine(unittest.TestCase):
         cv = line.split("`cv.py`")[1].split("`hunter.py`")[0]
         for word in ("headless", "@page"):
             self.assertIn(word, cv)
+
+
+class Safeguards(unittest.TestCase):
+    """What the docs say about the safeguards matches what .claude/ and mail.py do."""
+    E = "." + "env"
+
+    def guard(self, command):
+        import subprocess
+        import sys
+        call = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+        return subprocess.run([sys.executable, str(REPO / ".claude" / "hooks" / "guard.py")],
+                              input=call.encode("utf-8"), capture_output=True, timeout=30).returncode
+
+    def test_every_documented_command_passes_the_guard(self):
+        """The kit's own commands never name a guarded file: the scripts open those themselves."""
+        docs = ["AGENTS.md", "README.md", "ONBOARDING.md"] + [
+            str(p.relative_to(REPO)) for d in ("flow", "playbooks") for p in sorted((REPO / d).glob("*.md"))]
+        spans = {s for rel in docs for s in re.findall(r"`([^`\n]+)`", read(rel)) if " " in s}
+        self.assertGreater(len(spans), 100)
+        self.assertEqual([s for s in sorted(spans) if self.guard(s) != 0], [])
+
+    def test_send_md_makes_the_secrets_file_with_the_command_the_guard_allows(self):
+        step = next(l for l in read("flow/send.md").splitlines() if l.startswith("2. Create `" + self.E))
+        make = re.search(r"`(python3 -c [^`]+)`", step).group(1)
+        self.assertEqual(self.guard(make), 0)
+        self.assertNotEqual(self.guard(f"cp {self.E}.example {self.E}"), 0)
+
+    def test_the_code_in_send_md_has_the_form_mail_py_makes(self):
+        import importlib
+        import sys
+        sys.path.insert(0, str(REPO / "scripts"))
+        try:
+            mail = importlib.import_module("mail")
+        finally:
+            sys.path.remove(str(REPO / "scripts"))
+        said = re.search(r'\("send ([^")]+)"\)', read("flow/send.md")).group(1)
+        self.assertIsNotNone(mail.read_code(said), said)
+        self.assertRegex(mail.new_code(), r"^[A-Z2-9]{4}-[A-Z2-9]{4}$")
+
+    def test_send_md_names_both_code_refusals(self):
+        table = section(read("flow/send.md"), "What the script refuses, and the branch for each")
+        for words in ("wrong code", "is not a code", "not the owner's code"):
+            self.assertIn(words, table)
+
+    def test_the_app_password_page_opens_in_the_owners_own_browser(self):
+        """A live test showed the controlled browser's page snapshot carrying a typed password."""
+        step = next(l for l in read("flow/send.md").splitlines() if "myaccount.google.com/apppasswords" in l)
+        for words in ("own browser", "open https://myaccount.google.com/apppasswords",
+                      "start https://myaccount.google.com/apppasswords",
+                      "xdg-open https://myaccount.google.com/apppasswords", "never the browser you control"):
+            self.assertIn(words, step)
+
+    def test_readme_says_what_a_permission_prompt_is_and_what_to_choose(self):
+        line = next(l for l in section(read("README.md"), "Good to know").splitlines()
+                    if l.startswith("- **Permission prompts.**"))
+        for words in ("Yes", "No", "mail.py send"):
+            self.assertIn(words, line)
+
+    def test_readme_says_exactly_what_guards_the_secrets_file(self):
+        data = section(read("README.md"), "Your data")
+        self.assertIn(".claude/settings.json", data)
+        self.assertIn("hook", data)
+        self.assertIn("a program", data)  # the honest limit: a program it writes is not checked
+
+    def test_agents_green_light_names_the_hook_and_the_proof(self):
+        line = next(l for l in section(read("AGENTS.md"), "Rules").splitlines() if l.startswith("- **Green light.**"))
+        for words in ("hook", "approve", "nothing technical stops every way"):
+            self.assertIn(words, line)
+
+    def test_settings_allow_the_routine_and_ask_before_mail_py_send(self):
+        p = json.loads(read(".claude/settings.json"))["permissions"]
+        for py in ("python3", "python", "py -3"):
+            self.assertIn(f"Bash({py} scripts/*)", p["allow"])
+            self.assertIn(f"Bash({py} scripts/mail.py send *)", p["ask"])
+            self.assertIn(f"PowerShell({py} scripts/mail.py send *)", p["ask"])
+        for rule in ("WebSearch", "WebFetch", "mcp__playwright__*"):
+            self.assertIn(rule, p["allow"])
+
+    def test_settings_run_the_guard_for_both_shell_tools_and_block_when_it_fails(self):
+        hooks = json.loads(read(".claude/settings.json"))["hooks"]["PreToolUse"]
+        self.assertEqual(sorted(h["matcher"] for h in hooks), ["Bash", "PowerShell"])
+        for h in hooks:
+            for c in h["hooks"]:
+                self.assertEqual(c.get("onFailure"), "block")
+                self.assertIn(".claude/hooks/guard.", c["command"] + " ".join(c.get("args", [])))

@@ -258,8 +258,18 @@ class OwnerSteps(unittest.TestCase):
     def test_finder_keys_have_a_path(self):
         line = next(l for l in section(read("ONBOARDING.md"), "8. Email finding and sending")
                     .splitlines() if "**Optional finders" in l)
-        self.assertIn("controlled browser", line)
         self.assertIn("API", line)
+        self.assertIn("own browser", line)
+
+    def test_secret_pages_open_in_the_owners_own_browser(self):
+        """The controlled browser returns each page's text to the assistant, a key included: every page
+        that shows a key, token or app password opens in the owner's own browser."""
+        eight = section(read("ONBOARDING.md"), "8. Email finding and sending")
+        self.assertNotIn("controlled browser", eight)
+        intro = eight.split("\n1. ")[0]
+        for word in ("own browser", "`open <url>`", "`start <url>`", "`xdg-open <url>`", "API key", "token",
+                     "app password"):
+            self.assertIn(word, intro)
 
     def test_linkedin_url_has_a_path(self):
         line = next(l for l in section(read("ONBOARDING.md"), "6. Coaching interview").splitlines()
@@ -361,6 +371,17 @@ class SessionStartChecks(unittest.TestCase):
         eight = section(read("ONBOARDING.md"), "8. Email finding and sending")
         self.assertNotIn("tracker.py init", eight)
         self.assertNotIn("tracker files", eight)
+
+
+class MailServerTestedOnce(unittest.TestCase):
+    """Step 1 tests the mail server (flow/tools.md row); step 8 reads that result, never reruns it."""
+
+    def test_step_eight_reuses_step_one(self):
+        eight = section(read("ONBOARDING.md"), "8. Email finding and sending")
+        self.assertNotIn("emails.py mx", eight)
+        self.assertNotIn("emails.py probe", eight)
+        self.assertIn('"Check a mail server"', eight)
+        self.assertIn("| Check a mail server |", read("flow/tools.md"))
 
 
 if __name__ == "__main__":

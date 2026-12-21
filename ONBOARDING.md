@@ -71,7 +71,7 @@ Run [`flow/find-jobs.md`](flow/find-jobs.md) in its **quick** form: the wish-lis
 
 # Session 2: ready to apply
 
-`Start: 15-minute` → its last section first. Then ask once, recommending the full setup unless they want their first application today:
+`Start: 15-minute` → its add-ons instead. Else ask once, recommending the full setup unless they want their first application today:
 
 - **Full setup:** steps 6 to 10 in order.
 - **Quick start:** step 6's rounds before the first application, step 7's `mailbox` question only (drafts, replies and bounces need it), step 8 items 1, 4 and 6, then step 10. Sending: drafts (B1 if they create the app password now, else B2), else C. Deferred: the rest of step 7 (job-site uses stay refused: public pages and checklists instead), step 9 (`brief.md` → "Job sources" reads `public boards and web search (quick start)`, and `watch` holds only the wish-list boards from step 4), and step 8 items 2, 3 and 5. Write `Quick start`, `Step 7 deferred` and `Step 9 deferred` in `profile/onboarding.md`; `Step 10 done` still ends onboarding. After the first application, and again at the first review, offer each deferred step once, in one line ("continue onboarding" runs it).

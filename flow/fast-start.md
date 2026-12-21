@@ -1,5 +1,7 @@
 # The 15-minute start
 
+The easy way through the whole onboarding: a first shortlist in 15 minutes, then the rest of the setup in add-ons of a few minutes each, each offered at the moment it is first needed. The owner never meets a long setup session or a choice between setups.
+
 A first shortlist of real jobs from three things: the CV, the titles wanted and where. Everything else in session 1 of [`ONBOARDING.md`](../ONBOARDING.md) waits until a step needs it, and nothing in this start sends, applies or signs in anywhere.
 
 Offer it before step 1 of session 1, recommended for anyone new to the kit: "I can have a first list of jobs for you in about 15 minutes, from your CV, the job titles you want and where. The rest of the setup comes later, only when it is needed. Or we do the full first session now, 45 to 60 minutes." Yes → write `Start: 15-minute` in `profile/onboarding.md` and run the steps below; each ends like an onboarding step, with `Step N done (15-minute)` and the date. No → session 1 as written.
@@ -40,7 +42,7 @@ Write the first `profile/brief.md` from [`profile/brief.example.md`](../profile/
 
 ## 4. Write the minimum profile (1 minute)
 
-As onboarding step 4, with less: `name`, `email`, `phone`, `location` and `links` from the CV, `cvs` with the one CV (`use_when`: `default`), and one `portfolio` entry per hook from step 3 (`link` null, `shareable` false, `what` and `proof` from the CV). No `watch` yet (step 9 starts it with the wish list); `accounts` refuses every signed-in use. Then `python3 scripts/tracker.py init`.
+As onboarding step 4, with less: `name`, `email`, `phone`, `location` and `links` from the CV, `cvs` with the one CV (`use_when`: `default`), and one `portfolio` entry per hook from step 3 (`link` null, `shareable` false, `what` and `proof` from the CV). No `watch` yet (the **Your companies** add-on starts it); `accounts` refuses every signed-in use. Then `python3 scripts/tracker.py init`.
 
 **Done when** `python3 scripts/validate.py --check-profile` prints `PROFILE OK` and the four tracker files exist.
 
@@ -48,10 +50,19 @@ As onboarding step 4, with less: `name`, `email`, `phone`, `location` and `links
 
 Run [`flow/find-jobs.md`](find-jobs.md) in its **first look** size: one web search per target title in their place, at most five searches, postings from the last 30 days; a result on a board `jobs.py` reads → read that board with `jobs.py list` instead. Read at most 12 postings in full, scored against the CV and step 3's hooks; stop once 5 are kept. Write the triage file as usual; `triage.py check` must pass.
 
-Show the A and B rows, then say in two sentences: these jobs are saved, and when they want to apply to one, or want more and better-matched jobs, they say "continue onboarding": that runs the setup a first application needs (session 2, with the quick start offered), starting with what this start left out. Then record their verdicts as find-jobs step 6 says.
+Show the A and B rows and record their verdicts as find-jobs step 6 says. Then offer the first add-on below, **Your job sites**, in one line, and say in one sentence that the rest of the setup comes in short steps like it, each when it is needed.
 
 **Done when** a triage file passes `python3 scripts/triage.py check` and the owner has seen it. Write `Step 5 done (15-minute)`.
 
-## What session 2 finishes first
+## Then: the add-ons
 
-After a 15-minute start, session 2 opens with what session 1 would have asked, each in one round: "Companies" (onboarding step 3, item 5, with the wish-list boards and a `watch` as step 4 describes), the reality check into "Market check", and the full step-3 answers for "Targets", "Where" and "Deal-breakers". Then session 2 runs as written. The deferred capability rows are tested where step 1 above says.
+After the 15-minute start there is no session 2 to schedule and no "full or quick" question. Each add-on below runs the named part of [`ONBOARDING.md`](../ONBOARDING.md) as written, in rounds, and ends by writing its marker in `profile/onboarding.md`. Offer one at a time, in one line with its time, when its trigger comes; an add-on the owner declines is offered again only when its trigger next comes, and never twice in one session. "continue onboarding" runs the next one not done, in the order below.
+
+| Add-on | Trigger | Runs | Time | Marker |
+|---|---|---|---|---|
+| **Your job sites** | right after the first look | step 7 for the job sites they name (LinkedIn, Jobify360, any board), uses `search_jobs` and `read_people` only, recommended yes; they sign in themselves in the controlled browser. Test "Drive a browser" first. Then one search per target title on each site, scored into the same triage file | 3 to 5 min | `Add-on sites done` |
+| **Your companies** | the second search, or when they name a company | step 3 item 5 (wish list, boards) and step 4's `watch`; then step 9 | 5 min | `Add-on companies done`, `Step 9 done` |
+| **Ready to apply** | the first time they want to apply | session 2's **Quick start** exactly as `ONBOARDING.md` describes it, with the market check of step 3 in the first round; sending through drafts: B2 when a Gmail (or other mail) connector is connected, else B1, and the app password is offered later as an upgrade ("your CV attached automatically"). Ends with step 10 on the job they picked | 45 to 60 min, most of it the first application | `Quick start`, `Step 6 done` … `Step 10 done` as there |
+| **The rest** | after the first application, then at the first review | the deferred parts session 2's Quick start lists (rest of step 7, step 8 items 2, 3 and 5), one per offer | 3 to 10 min each | as there |
+
+Each deferred capability row of step 1 is tested in the add-on that first needs it: Drive a browser in **Your job sites** (or **Ready to apply** when that comes first), Print a PDF at step 6 item 4, Check a mail server at step 8 item 1.

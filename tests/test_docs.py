@@ -1050,7 +1050,9 @@ class FifteenMinuteStart(unittest.TestCase):
     def test_session_two_finishes_what_it_left(self):
         two = read("ONBOARDING.md").split("# Session 2: ready to apply")[1].split("## 6.")[0]
         self.assertIn("Start: 15-minute", two)
-        self.assertIn("What session 2 finishes first", read("flow/fast-start.md"))
+        fast = read("flow/fast-start.md")
+        for word in ("Your job sites", "Your companies", "Ready to apply", "Quick start", "Step 10 done"):
+            self.assertIn(word, section(fast, "Then: the add-ons"))
 
     def test_find_jobs_names_the_first_look_size(self):
         self.assertIn("**First look**", read("flow/find-jobs.md"))

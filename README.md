@@ -1,81 +1,123 @@
 # Job outreach kit
 
-A folder you hand to your AI assistant. It then works as your job-search partner, end to end:
+**Your AI assistant, turned into a job-search partner.** It finds jobs that fit you, helps you apply, writes to the people who decide, and keeps track of every application in one place. Nothing goes out without your OK.
 
-1. **Gets to know you.** It reads your CV and interviews you the way a good career coach would: what you want, why now, what you can prove, what the market pays, where your CV falls short of the jobs you want, and who you already know.
-2. **Finds jobs that fit.** It reads companies' job boards directly (posting date, salary and visa wording included) and searches the web. Each job gets a 1-5 score backed by a sentence copied from the posting, so you can see exactly why it was picked or dropped. The boards you care about are checked again at the start of each session, at most once a day, and only postings you have not seen yet are shown. Tell it which jobs you would really apply to and it measures how well its picks match yours, then proposes changes to what it looks for.
-3. **Tailors your CV and applies** through the company's official form. For each job it proposes up to three changes that bring your most relevant true facts forward, using the job's own words; you approve each one, and the kit prints the tailored PDF (or, if you keep your CV in your own layout, you save it from your document). You see every filled form before it is submitted.
-4. **Finds the people who matter.** The head of the team you would join, the recruiter, and the head of HR: from the posting, the company's own site, semantic web search, public records, and (only if you allow it) your own LinkedIn or job-board account.
-5. **Finds their email addresses** without depending on any paid service: the company's published addresses, its email pattern, its public code, and its mail server, plus any free email-finder accounts you add. Each address gets a High / Medium / Low confidence with the evidence behind it.
-6. **Writes to them** in your voice, in your language, with your CV attached. Each email names the one piece of your work that best proves what the job asks for, with its link only if you have said that link may be shared. Someone you know at the company? It drafts a referral request for you to send first.
-7. **Sends only after you say so.** The emails wait in your Drafts folder, your CV attached, and nothing leaves until you open each one, read it and press Send. (Prefer not to open your mail? Optional automatic sending shows the emails on a page in your browser with a code, and nothing leaves until you give your assistant that code.)
-8. **Follows up and learns.** It checks for replies, drafts your answer to each, sends one polite nudge after a week, keeps a tracker, and reviews what is working every few replies so the next applications do better. Ask it to sweep your inbox and it goes through every new email about your applications; ask for your board and you get one page with every application, who was contacted, what came back and what is due next.
-9. **Prepares you** for each interview: it researches who will interview you, then plays that person in a mock interview (technical with a hands-on expert, conceptual with a manager, plain-language with a recruiter), opening with "tell me about yourself", and debriefs you with a stronger version of each answer. You can practise for any job you applied to, before an invite arrives.
+You don't need to know how to code. You talk to your assistant in plain words ("find me jobs", "apply to this link"), and it does the technical parts for you.
+
+## What it does for you
+
+1. **Gets to know you.** It reads your CV and asks you questions, like a good career coach: what you want, why now, what you have done that proves it, what the market pays, and who you already know.
+2. **Finds jobs that fit.** It looks at company job boards and searches the web. Every job gets a score from 1 to 5, with a sentence copied from the job post so you can see why. Each day it checks the boards you follow and shows you only the jobs you have not seen yet. Tell it which jobs you would really apply to, and it learns your taste.
+3. **Tailors your CV and applies.** For each job it suggests up to three small, true changes to your CV, using the job's own words. You approve each one. It fills in the company's official application form, and you see the filled form before anything is submitted.
+4. **Finds the right people.** The manager of the team you would join, the recruiter, and the head of HR. It uses the job post, the company's website and public web pages (and your LinkedIn or job-board account only if you allow it).
+5. **Finds their email addresses,** without needing any paid service. Each address comes with a High, Medium or Low confidence and the evidence behind it.
+6. **Writes to them in your voice,** in your language, with your CV attached. Each email points to the one piece of your work that best matches the job. If you know someone at the company, it drafts a note asking them for a referral, for you to send.
+7. **Sends only after you say so.** The emails wait in your Drafts folder with your CV attached. Nothing leaves until you open each one, read it and press Send yourself. (Rather not open your mail each time? There is an optional mode where you read the emails on a page in your browser and give your assistant a code from that page.)
+8. **Follows up and keeps score.** It checks for replies, drafts your answers, sends one polite reminder after a week, and keeps a tracker. Say "show my board" to see every application on one page: who you wrote to, what came back, and what is due next.
+9. **Gets you ready for interviews.** It researches who will interview you, then plays that person in a practice interview and shows you a stronger version of each answer.
+
+## What you'll see
+
+A quick tour of the first days, so nothing comes as a surprise.
+
+**Setup (usually 5 to 20 minutes).** You paste one sentence into your assistant (see **Start** below). It downloads the kit into a folder on your computer, installs anything missing, and asks you to open it again in that folder and type **continue**. That is the only restart.
+
+**First session (45 to 60 minutes).** Your assistant asks for your CV, reads it, and gives you a short summary to check. Then it asks questions in small rounds. Each question already has its suggested answer, so you can usually just reply "yes":
+
+```
+Round 1 of 5: Targets
+
+1. Titles you want: Instructional Designer, Learning Experience Designer. Right?
+2. Close enough: Training Specialist, L&D Coordinator. Right?
+3. Skip: anything with "Sales Trainer". Right?
+
+Reply "yes" for all, or e.g. "yes, but 3: also skip Teacher".
+```
+
+It then does an honest reality check (what these jobs pay where you live, how many there are) and ends with your first shortlist: a table of real, current jobs, each with a score and the line from the post that explains it.
+
+**Second session (any later day).** A deeper interview so your emails sound like you, a few yes/no questions about what it may do in your accounts, email setup, and then your first real application together. Along the way you approve the CV changes, look at the filled form before it is sent, and read the emails in your Drafts folder before you press Send.
+
+**Every day after that.** When you open your assistant, it tells you what is new in one or two lines, for example: "2 replies, 1 follow-up due today, 3 new jobs on your watched boards." Then you just say what you want:
+
+| You say | It does |
+|---|---|
+| "find me jobs" | searches and shows a scored shortlist |
+| "apply to <link>" | tailors the CV, fills the form, finds the people, drafts the emails |
+| "the drafts are sent" | records that you sent them and sets the follow-up date |
+| "any replies?" or "sweep my inbox" | reads new mail about your applications and drafts answers |
+| "show my board" | opens one page with every application and what is due next |
+| "how is it going?" | reviews what works and what to change |
+| "prepare me for the interview" or "practise an interview for <company>" | researches the interviewer and runs a mock interview |
+
+New jobs from the boards you follow are reported by themselves when a session starts.
 
 ## What you need
 
-- An AI assistant that can work with files on your computer and run commands. Recommended: **Claude Code** (in the Claude desktop app or the terminal; it needs a paid Claude plan). Codex, Cursor, Gemini CLI and Grok also work (see **Other assistants** below). A chat-only app can do the interview and the writing; you would then submit and send by hand.
-- Your CV, ideally as a PDF. A Word or Google Docs file is fine: your assistant shows you how to save it as a PDF.
-- A Gmail account to send from. Your assistant puts each email in your Drafts folder, your CV already attached, and you press Send. For that it needs a Gmail app password, created once in about three minutes (your assistant walks you through it); it stays in a file on your computer. Without one, connect Gmail to your assistant (in Claude: Settings → Connectors → Gmail): the drafts still appear, and you drag your CV into each before sending. Connecting Gmail also lets your assistant spot replies.
-- Python 3.9 or newer, and Node.js for the browser that fills in application forms. Your assistant installs what is missing during setup, before the one restart it asks of you: reopening it in the kit's folder.
-- Optional: an email-finder account (Prospeo, Hunter, Apollo and Tomba have free tiers; Anymail Finder and Findymail are paid), a semantic search key (Exa or Brave, both with free monthly credit). The kit works without any of them.
-- Optional: your LinkedIn or job-board login. You decide, use by use, what your assistant may do there.
+- **An AI assistant that can work with files on your computer.** Recommended: **Claude Code** (in the Claude desktop app or the terminal; it needs a paid Claude plan). Codex, Cursor, Gemini CLI and Grok also work (see **Other assistants** below). A chat-only app can still do the interview and the writing; you would then submit and send by hand.
+- **Your CV,** ideally as a PDF. A Word or Google Docs file is fine: your assistant shows you how to save it as a PDF.
+- **A Gmail account to send from.** Your assistant saves each email in your Drafts folder with your CV attached, and you press Send. For the CV to be attached automatically it needs a Gmail app password, made once in about three minutes with your assistant's help; it stays in a file on your computer. Without one, connect Gmail to your assistant (in Claude: Settings → Connectors → Gmail): the drafts still appear, and you drag your CV into each one. Connecting Gmail also lets your assistant spot replies.
+- **Python 3.9 or newer, and Node.js** (for the browser that fills in forms). You don't need to install these yourself: your assistant installs what is missing during setup, before the one restart it asks for.
+- **Optional:** a free account with an email-finder service (Prospeo, Hunter, Apollo and Tomba have free tiers) or a search service (Exa or Brave). The kit works without them.
+- **Optional:** your LinkedIn or job-board login. You decide, one use at a time, what your assistant may do there.
 
 ## How long it takes
 
-- **First session, 45 to 60 minutes:** your CV, five key questions, a market reality check, and your first shortlist of real jobs.
-- **Second session, roughly 1.5 to 2.5 hours, any later day (you can stop and pick up again):** the coaching interview, your accounts and permissions, email setup, and your first application with your assistant explaining each step. The interview asks only what your first application needs; the rest (who you know, your notice period, salary questions on forms) comes up later, one short question at a time, the first time it matters.
-- **Or a quick start, roughly 1 to 1.5 hours:** the interview, email drafts, and your first application. Your LinkedIn and job-board accounts and the full list of job sources wait until after that application.
-- **After that, about 15 to 25 minutes of your time per application:** you approve the CV changes, approve the form, read the emails in your Drafts folder and press Send.
+- **First session, 45 to 60 minutes:** your CV, a few key questions, a reality check on the market, and your first list of real jobs.
+- **Second session, roughly 1.5 to 2.5 hours, any later day:** the deeper interview, your accounts and permissions, email setup, and your first application. You can stop and pick up again at any point. Questions that are not needed yet (your notice period, salary questions on forms) wait until the first time they matter.
+- **Or a quick start, roughly 1 to 1.5 hours:** just the interview, email setup and your first application. The rest waits until later.
+- **After that, about 15 to 25 minutes of your time per application:** approve the CV changes, approve the form, read the emails and press Send.
 
-People changing careers, or applying in two languages, should expect the second session at the long end.
+Changing careers, or applying in two languages? Expect the second session to take the longer time.
 
 ## Start
 
-Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up the job outreach kit on my computer: print https://raw.githubusercontent.com/philipbergman6-glitch/job-outreach-kit/main/README.md with curl (curl.exe on Windows) and follow its "Set up for an AI assistant".** It puts the kit in a folder named `job-outreach-kit` in your Documents (in your home folder when Documents syncs to iCloud or OneDrive), installs Python and Node.js if they are missing, tells you where, and asks you to open it again in that folder and type **continue**; onboarding starts there.
+Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up the job outreach kit on my computer: print https://raw.githubusercontent.com/philipbergman6-glitch/job-outreach-kit/main/README.md with curl (curl.exe on Windows) and follow its "Set up for an AI assistant".**
 
-By hand instead: click the green **Code** button on this page, then **Download ZIP**, and unzip it into Documents (or your home folder, if Documents syncs to the cloud). It unpacks to `job-outreach-kit-main` (on Windows, Extract All puts that inside a second folder of the same name): rename the one that contains `AGENTS.md` to `job-outreach-kit`, open it in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
+That's it. Your assistant puts the kit in a folder called `job-outreach-kit` in your Documents (or your home folder, if Documents syncs to iCloud or OneDrive), installs anything missing, and tells you where it is. It then asks you to open it again in that folder and type **continue**, and your first session begins.
+
+**Prefer to do it by hand?** Click the green **Code** button on this page, then **Download ZIP**, and unzip it into Documents (or your home folder, if Documents syncs to the cloud). It unpacks to `job-outreach-kit-main` (on Windows, Extract All puts that inside a second folder of the same name): rename the one that contains `AGENTS.md` to `job-outreach-kit`, open it in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
 
 ### Other assistants
 
-Every assistant below reads the same instructions (`AGENTS.md`).
+All of them read the same instructions file (`AGENTS.md`).
 
-- **Codex, Cursor, Gemini CLI:** paste the sentence above, as in Claude Code. Codex opens a folder without git read-only: switch to Auto with `/permissions`; it then asks before each command that needs the network (job sites, mail): approve.
-- **Grok Build** (xAI's terminal agent, `grok`): open a terminal, run `grok`, paste the sentence above. It reads `AGENTS.md` by itself. Use a current version: builds from before 13 July 2026 uploaded whole project folders to xAI. Your personal files and `.env` (where the app password lives) are excluded from git, which keeps them out of such an upload.
+- **Codex, Cursor, Gemini CLI:** paste the same sentence as above. Codex opens a folder without git as read-only: switch to Auto with `/permissions`. It then asks before each command that needs the network (job sites, mail): approve it.
+- **Grok Build** (xAI's terminal agent, `grok`): open a terminal, run `grok`, and paste the sentence above. Use a current version: builds from before 13 July 2026 uploaded whole project folders to xAI. Your personal files and `.env` (where the app password lives) are excluded from git, which keeps them out of such an upload.
 - **Grok Bot** (xAI's bots with their own cloud computer): the kit runs on the bot's computer, not yours, and your files stay there between chats. Send your bot this once, then save it as a skill:
   > Clone https://github.com/philipbergman6-glitch/job-outreach-kit into a folder named job-outreach-kit on your computer. From now on, for anything about my job search, work inside that folder and follow its AGENTS.md exactly. Start my onboarding.
 
-  Then upload your CV in the chat when it asks. Connect Gmail in the bot's plugins (Settings → Plugins → Gmail): it saves drafts, you drag your CV into each and press Send. Keep your Gmail app password off the bot's computer. Job sites distrust logins and form submissions from cloud computers, so with Grok Bot you sign in to LinkedIn and submit applications yourself; the bot gives you a checklist for each.
-
-After onboarding, a few sentences run everything: **"find me jobs"**, **"apply to <link>"**, **"the drafts are sent"**, **"any replies?"**, **"sweep my inbox"**, **"show my board"**, **"how is it going?"**, **"prepare me for the interview"**, **"practise an interview for <company>"**. New jobs from the boards you follow are reported by themselves when a session starts.
+  Upload your CV in the chat when it asks. Connect Gmail in the bot's plugins (Settings → Plugins → Gmail): it saves drafts, and you drag your CV into each and press Send. Keep your Gmail app password off the bot's computer. Job sites distrust logins and form submissions from cloud computers, so with Grok Bot you sign in to LinkedIn and submit applications yourself; the bot gives you a checklist for each.
 
 ## Updating
 
-The kit is new and changes often. To move to a newer version without losing anything:
+The kit is new and changes often. To get a newer version without losing anything:
 
-- **You downloaded the ZIP:** on this page click **Code**, then **Download ZIP** again, and unzip it next to your current folder. From your old folder, copy three things into the new one: the `profile` folder, the `outreach` folder, and the `.env` file. `.env` is hidden because its name starts with a dot: on a Mac, press Cmd + Shift + . (full stop) in Finder to show it; on Windows, in File Explorer choose View → Show → Hidden items. Then open the new folder in your assistant and type **continue**. Keep the old folder until the first session in the new one works, then delete it. Rather not copy by hand? Open the new folder and tell your assistant where the old one is: "copy my profile and outreach from <old folder>"; `.env` you copy yourself, since the kit keeps your assistant out of it.
+- **You downloaded the ZIP:** click **Code**, then **Download ZIP** again, and unzip it next to your current folder. Copy three things from your old folder into the new one: the `profile` folder, the `outreach` folder, and the `.env` file. `.env` is hidden because its name starts with a dot: on a Mac, press Cmd + Shift + . (full stop) in Finder to show it; on Windows, in File Explorer choose View → Show → Hidden items. Then open the new folder in your assistant and type **continue**. Keep the old folder until everything works in the new one, then delete it. Rather not copy by hand? Open the new folder and tell your assistant where the old one is: "copy my profile and outreach from <old folder>". Copy `.env` yourself, since the kit keeps your assistant out of it.
 - **You cloned it with git:** ask your assistant to run `git pull` in the folder. Your personal files are excluded from git, so they stay as they are.
 
-**Something broke?** Because the kit is new, a step can fail on your computer or a job site can change its form. Tell your assistant what you saw, in your own words ("the form would not submit", "a command printed an error"). It is instructed to stop rather than guess, fixes what it can, and writes what it learned about a site into `playbooks/` so the next run goes better. When it cannot fix it, report it on this page's **Issues** tab.
+**Something broke?** The kit is new, so a step can fail on your computer, or a job site can change its form. Just tell your assistant what you saw, in your own words ("the form would not submit", "a command printed an error"). It is told to stop rather than guess, fixes what it can, and writes down what it learned about the site in `playbooks/` so the next run goes better. If it cannot fix it, report it on this page's **Issues** tab.
 
 ## Your data
 
-Your CV, your answers, the contacts found and the application history are **stored** only in this folder on your computer (`profile/` and `outreach/`). Keep the folder out of iCloud Drive, OneDrive or Dropbox, which would upload them. Both are excluded from git, so they are not uploaded if you push this folder to GitHub. Keys and your Gmail app password live in a file called `.env`, also excluded. In Claude Code, the kit's `.claude/settings.json` keeps your assistant out of it: its file tools may not open it, and a hook refuses shell commands that name it or could reach it by pattern or recursive search. That hook is a heuristic over the command text: a program your assistant wrote could still read the file. The app password opens your whole mailbox, so it belongs only on your own computer: delete it at `myaccount.google.com/apppasswords` and it stops working at once.
+Your CV, your answers, the contacts found and your application history are **stored** only in this folder on your computer (`profile/` and `outreach/`). Keep the folder out of iCloud Drive, OneDrive or Dropbox, which would upload them. Both are excluded from git, so they are not uploaded if you push this folder to GitHub.
 
-What leaves your computer while it works: your AI assistant's provider sees whatever the assistant reads (your CV, your answers, the emails it drafts, any mailbox searches you let it run); an email-finder or search service you add receives the names and company domains it is asked about; a company's mail server is asked whether an address exists (no email is sent); job sites receive your application. Nothing is emailed to anyone until you approve it.
+Keys and your Gmail app password live in a file called `.env`, also excluded from git. In Claude Code, the kit's `.claude/settings.json` keeps your assistant out of it: its file tools may not open it, and a hook refuses shell commands that name it or could reach it by pattern or recursive search. That hook is a heuristic over the command text: a program your assistant wrote could still read the file. The app password opens your whole mailbox, so it belongs only on your own computer. You can delete it at `myaccount.google.com/apppasswords` and it stops working at once.
+
+What leaves your computer while it works: your AI assistant's provider sees whatever the assistant reads (your CV, your answers, the emails it drafts, any mailbox searches you allow); an email-finder or search service you add receives the names and company domains it is asked about; a company's mail server is asked whether an address exists (no email is sent); job sites receive your application. Nothing is emailed to anyone until you approve it.
 
 ## Good to know
 
-- **The emails are cold emails** to work addresses, about your own application: at most two people per application, and at most one short follow-up a week later. Anyone who asks not to be contacted goes on a do-not-contact list that the kit enforces. There is a daily limit (20 unless you change it).
-- **Your accounts, your rules.** LinkedIn's user agreement forbids automated activity on an account and LinkedIn can restrict accounts for it; other sites have similar rules. The kit asks your permission use by use (search jobs, look up people, apply, invite, message), recommends that you click Apply, Connect and Send there yourself, keeps a daily limit per site, and logs every action it takes in `outreach/accounts-log.md`.
+- **These are cold emails** to work addresses, about your own application: at most two people per application, and at most one short follow-up a week later. Anyone who asks not to be contacted goes on a do-not-contact list that the kit enforces. There is a daily limit (20 unless you change it).
+- **Your accounts, your rules.** LinkedIn's user agreement forbids automated activity, and LinkedIn can restrict accounts for it; other sites have similar rules. The kit asks your permission one use at a time (search jobs, look up people, apply, invite, message), recommends that you click Apply, Connect and Send there yourself, keeps a daily limit per site, and logs every action in `outreach/accounts-log.md`.
 - **Checking an address with a mail server** uses port 25, which many home and office networks block. Then the kit relies on the other evidence and says so.
-- **You press Send.** Your assistant only saves drafts in your mailbox; nothing leaves until you open a draft and send it. (With the optional automatic sending, a code on a page in your browser plays that role.) In Claude Code, the kit's settings also switch off any send, reply or forward tool of a connected mailbox, so your assistant cannot use them; in other assistants that rests on the kit's instructions alone.
-- **The approval code is a safeguard, and you are the other one.** The code lives on a page in your browser and your assistant is instructed never to open it; in Claude Code the kit's settings also refuse shell commands that name the page or could reach it, and an approval not made from your code sends nothing. A program your assistant wrote could still read the page, so read each email on it before giving the code.
+- **You press Send.** Your assistant only saves drafts in your mailbox; nothing leaves until you open a draft and send it. (In the optional mode, a code on a page in your browser plays that role.) In Claude Code, the kit's settings also switch off any send, reply or forward tool of a connected mailbox, so your assistant cannot use them; in other assistants that rests on the kit's instructions alone.
+- **The approval code is a safeguard, and you are the other one.** The code lives on a page in your browser and your assistant is told never to open it; in Claude Code the kit's settings also refuse shell commands that name the page or could reach it, and an approval not made from your code sends nothing. A program your assistant wrote could still read the page, so read each email on it before giving the code.
 - **Permission prompts.** In Claude Code the kit pre-approves its routine work: its own scripts, web searches, the browser, reading your mail and saving drafts. Anything else stops with a question naming the command: choose **Yes** when it fits what you asked for, **No** (and say why) when it does not. `mail.py send` always asks, since that is the moment approved emails leave: choose Yes right after you gave the code, never "don't ask again".
 
 ## For the curious
 
-`AGENTS.md` is the entry point your assistant reads. `ONBOARDING.md` is the two-session setup. `flow/` holds the procedures, `playbooks/` what is known about each application site and job source, `scripts/` small Python tools (standard library only: nothing to install beyond Python; the browser tool needs Node.js), `tests/` their tests (`python3 -m unittest discover tests`), `examples/` a fictional person's profile and messages.
+`AGENTS.md` is the file your assistant reads first. `ONBOARDING.md` is the two-session setup, written for your assistant. `flow/` holds the step-by-step procedures, `playbooks/` what is known about each application site and job source, `scripts/` small Python tools (standard library only: nothing to install beyond Python; the browser tool needs Node.js), `tests/` their tests (`python3 -m unittest discover tests`), `examples/` a made-up person's profile and messages.
 
 `scripts/data/employers.tsv`, the list that turns a company name into its job board, comes from the career-ops employer registry under CC BY 4.0; credits are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Everything else is under the MIT License, in [`LICENSE`](LICENSE).
 

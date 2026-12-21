@@ -20,8 +20,9 @@ Served, the board is also where the owner keeps it up to date: drag a card to an
 Move on its card), add a note, set an interview date, mark a follow-up done, and add a job applied to
 outside the kit. Every change runs tracker.py, so the same rules hold as on the command line (Status
 forward only, a close needs an Outcome, nothing written on a refusal), and the snapshot board.html is
-rebuilt after each one. The server listens on 127.0.0.1 only and takes a change only with the key
-written into the page it served.
+rebuilt after each one. The server listens on 127.0.0.1 only. A random key, new each run, is part of the
+address it prints and opens: without it the board is not shown (another account on the same computer
+cannot read it), and a change is taken only with that key.
 
 The page works offline: no fonts, scripts or images are fetched; it follows the browser's light or
 dark theme. Never edit board.html by hand. Hard-fails, and writes nothing, on the same bad input as
@@ -40,7 +41,7 @@ import webbrowser
 from datetime import date
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 sys.path[:0] = [d for d in [str(Path(__file__).resolve().parent)] if d not in sys.path]  # python3 -I drops this folder
 
@@ -819,8 +820,15 @@ def make_handler(key, port):
         def do_GET(self):
             if self.headers.get("Host") not in hosts:
                 return self.reply(403, "open the board at the address board.py printed", "text/plain")
-            if urlsplit(self.path).path not in ("/", "/index.html"):
+            parts = urlsplit(self.path)
+            if parts.path not in ("/", "/index.html"):
                 return self.reply(404, "not here", "text/plain")
+            got = parse_qs(parts.query).get("k", [""])[0]
+            if not hmac.compare_digest(got, key):
+                # The page holds the change key and the owner's notes: only the address board.py printed opens it,
+                # so another account on the same computer cannot read it or act through it.
+                return self.reply(403, "Open the board at the full address your assistant gave you (it ends with ?k=...).",
+                                  "text/plain")
             err = io.StringIO()
             try:
                 with lock, contextlib.redirect_stderr(err):
@@ -881,7 +889,7 @@ def serve(port=DEFAULT_PORT, open_browser=True):
     key = secrets.token_urlsafe(24)
     port = server.server_port
     server.RequestHandlerClass = make_handler(key, port)
-    url = f"http://127.0.0.1:{port}/"
+    url = f"http://127.0.0.1:{port}/?k={key}"
     rebuild()
     print(f"board live at {url} (Ctrl+C stops it)", flush=True)
     if open_browser:

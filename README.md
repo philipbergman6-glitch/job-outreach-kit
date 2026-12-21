@@ -37,21 +37,27 @@ A quick tour of the first days, so nothing comes as a surprise.
 
 **Setup (usually 5 to 20 minutes).** You paste one sentence into your assistant (see **Start** below). It downloads the kit into a folder on your computer, installs anything missing, and asks you to open it again in that folder and type **continue**. That is the only restart.
 
-**First session (45 to 60 minutes).** Your assistant asks for your CV, reads it, and gives you a short summary to check. Then it asks questions in small rounds. Each question already has its suggested answer, so you can usually just reply "yes":
+**Your first 15 minutes.** Your assistant asks for your CV, reads it, and gives you a short summary to check. Then it asks one round of questions. Each question already has its suggested answer, so you can usually just reply "yes":
 
 ```
-Round 1 of 5: Targets
+Round 1 of 1: What you are looking for
 
-1. Titles you want: Instructional Designer, Learning Experience Designer. Right?
-2. Close enough: Training Specialist, L&D Coordinator. Right?
-3. Skip: anything with "Sales Trainer". Right?
+1. Titles to search: Instructional Designer, Learning Experience Designer. Right?
+2. Titles to skip: Training Coordinator. Right?
+3. Where: Tel Aviv, hybrid or on-site; also remote? Right?
+4. Your strongest proof: cut onboarding time by 30%. Right?
+5. Anything that rules a job out at once? Or none for now.
 
-Reply "yes" for all, or e.g. "yes, but 3: also skip Teacher".
+Reply "yes" for all, or e.g. "yes, but 3: remote only".
 ```
 
-It then does an honest reality check (what these jobs pay where you live, how many there are) and ends with your first shortlist: a table of real, current jobs, each with a score and the line from the post that explains it.
+A few minutes later you get your first shortlist: a table of real, current jobs, each with a score and the line from the post that explains it. Nothing is sent, applied for or signed in to yet.
 
-**Second session (any later day).** A deeper interview so your emails sound like you, a few yes/no questions about what it may do in your accounts, email setup, and then your first real application together. Along the way you approve the CV changes, look at the filled form before it is sent, and read the emails in your Drafts folder before you press Send.
+**The rest of the setup, a few minutes at a time.** Instead of one long setup, your assistant offers each next step when it becomes useful, and you can say "not now":
+
+- **Your job sites** (3 to 5 minutes, right after the first list): connect LinkedIn or another job board for searching. You sign in yourself.
+- **Your companies** (about 5 minutes, when you search again): a wish list of companies whose job boards are checked for you every day.
+- **Ready to apply** (the first time you want to apply): a deeper interview so your emails sound like you, email setup, and your first real application together. Along the way you approve the CV changes, look at the filled form before it is sent, and read the emails in your Drafts folder before you press Send.
 
 **Every day after that.** When you open your assistant, it tells you what is new in one or two lines, for example: "2 replies, 1 follow-up due today, 3 new jobs on your watched boards." Then you just say what you want:
 
@@ -78,18 +84,17 @@ New jobs from the boards you follow are reported by themselves when a session st
 
 ## How long it takes
 
-- **First session, 45 to 60 minutes:** your CV, a few key questions, a reality check on the market, and your first list of real jobs.
-- **Second session, roughly 1.5 to 2.5 hours, any later day:** the deeper interview, your accounts and permissions, email setup, and your first application. You can stop and pick up again at any point. Questions that are not needed yet (your notice period, salary questions on forms) wait until the first time they matter.
-- **Or a quick start, roughly 1 to 1.5 hours:** just the interview, email setup and your first application. The rest waits until later.
+- **15 minutes to start:** your CV, the job titles you want and where, then a first shortlist of real jobs. The rest of the setup comes in short steps, each when you need it.
+- **Your first application, roughly 1 to 1.5 hours,** most of it the application itself, with your assistant explaining each step. Questions that are not needed yet (your notice period, salary questions on forms) wait until the first time they matter.
 - **After that, about 15 to 25 minutes of your time per application:** approve the CV changes, approve the form, read the emails and press Send.
 
-Changing careers, or applying in two languages? Expect the second session to take the longer time.
+Prefer to do the whole setup in one go? Say so at the start: a first sitting of 45 to 60 minutes, then a second of roughly 1.5 to 2.5 hours on any later day (you can stop and pick up again). Changing careers, or applying in two languages? Expect the longer end.
 
 ## Start
 
 Open your AI assistant on your own computer, in any folder (Claude desktop app: the **Code** tab, your computer under **Local**), and paste: **Set up the job outreach kit on my computer: print https://raw.githubusercontent.com/philipbergman6-glitch/job-outreach-kit/main/README.md with curl (curl.exe on Windows) and follow its "Set up for an AI assistant".**
 
-That's it. Your assistant puts the kit in a folder called `job-outreach-kit` in your Documents (or your home folder, if Documents syncs to iCloud or OneDrive), installs anything missing, and tells you where it is. It then asks you to open it again in that folder and type **continue**, and your first session begins.
+That's it. Your assistant puts the kit in a folder called `job-outreach-kit` in your Documents (or your home folder, if Documents syncs to iCloud or OneDrive), installs anything missing, and tells you where it is. It then asks you to open it again in that folder and type **continue**, and your first 15 minutes begin.
 
 **Prefer to do it by hand?** Click the green **Code** button on this page, then **Download ZIP**, and unzip it into Documents (or your home folder, if Documents syncs to the cloud). It unpacks to `job-outreach-kit-main` (on Windows, Extract All puts that inside a second folder of the same name): rename the one that contains `AGENTS.md` to `job-outreach-kit`, open it in your assistant ("Open folder" or "Open project") and type **Read AGENTS.md and start my onboarding.**
 
@@ -173,7 +178,7 @@ flowchart LR
 | Path | Contents |
 |---|---|
 | `AGENTS.md` | The assistant's entry point: rules, vocabulary, and which procedure to follow for each request |
-| `ONBOARDING.md` | The two-session setup interview, written for the assistant |
+| `ONBOARDING.md` | The setup interview, written for the assistant |
 | `flow/` | Procedures: `find-jobs`, `apply`, `people-discovery`, `messages`, `send`, `review`, `interview-prep`, `offer`, `tools` |
 | `playbooks/` | Per-site knowledge and the CV template |
 | `scripts/` | The Python tools; each prints its usage with `--help` |

@@ -282,17 +282,49 @@ class Board(Layer):
         self.assertIn('data-stage="action"', page[page.rindex("<tr", 0, page.index('data-id="acme-pmm"')):][:80])
         self.assertIn("Maya Stone", acme)
         self.assertIn("High", acme)
-        self.assertIn("N1 nudge manager", acme)
+        self.assertIn("Follow up with the manager<", acme)
         for slug, stage in (("beta-pmm", "action"), ("gamma-pmm", "closed"), ("delta-pmm", "live")):
             start = page.rindex("<tr", 0, page.index(f'data-id="{slug}"'))
             self.assertIn(f'data-stage="{stage}"', page[start:start + 80], slug)
         self.assertIn("Interview", page)
 
+    def test_the_page_speaks_plainly(self):
+        """No table values, file names, folder ids or commands on the page the owner reads."""
+        self.tables(log("Acme", emails="2026-01-01") + log("Beta", emails="held", status="handoff-pending",
+                                                             url="https://x/b"),
+                    "| Acme | PMM | No | | | Pending | |\n| Beta | PMM | No | | | Pending | |\n",
+                    "| 2026-11-01 | Acme | PMM | 2026-11-08 | N1 nudge manager | messages.md | 2026-11-08 |\n"
+                    "| 2026-11-01 | Beta | PMM | 2026-11-09 | N2 nudge recruiter | messages.md | |\n")
+        page = self.build()
+        visible = page.split("<body", 1)[1].split('<script type="application/json"', 1)[0]
+        for internal in ("tracker.py", "log.md", "handoff-pending", "outreach/", "N1 nudge", "acme-pmm<",
+                         "Reply in hand", "Status closed"):
+            self.assertNotIn(internal, visible)
+        self.assertIn("waiting for you to finish the form", visible)
+        self.assertIn("gone quiet", visible)
+        self.assertIn("Follow up with the recruiter<", visible)
+        data = page.split('<script type="application/json" id="apps">', 1)[1].split("</script>", 1)[0]
+        self.assertNotIn("tracker.py", data)
+
+    def test_a_rejection_ends_its_reminders(self):
+        """A reply that closes the application drops its nudge: the card shows no reminder after it."""
+        self.tables(log("Hooli", day="2026-11-10", emails="2026-11-10", contacts="Gavin B (HM, Low)"),
+                    "| Hooli | PMM | Yes | 2026-11-12 | ATS | Rejected | |\n",
+                    "| 2026-11-10 | Hooli | PMM | 2026-11-17 | N1 nudge manager | messages.md | |\n")
+        page = self.build()
+        card = page[page.index('data-app="hooli-pmm"'):].split("</article>")[0]
+        self.assertIn('data-pipe="closed"', card)
+        self.assertNotIn("Follow up", card)
+        row = page[page.index('data-id="hooli-pmm"'):].split("</tr>")[0]
+        self.assertNotIn("follow-up", row)
+        self.assertNotIn("Follow up", row)
+        self.assertEqual(self.mod("tracker").due(self.TODAY), [])
+
     def test_a_cold_application_needs_the_owner(self):
         self.tables(log("Acme", emails="2026-01-01"), "| Acme | PMM | No | | | Pending | |\n")
         page = self.build()
         self.assertIn('<tr data-stage="action" data-id="acme-pmm"', page)
-        self.assertIn("cold", page)
+        self.assertIn("gone quiet", page)
 
     def test_cells_are_escaped_and_links_are_only_web_links(self):
         self.tables(log("<script>alert(1)</script>", role='A&B "lead"', url="javascript:alert(2)",
@@ -322,6 +354,117 @@ class Board(Layer):
         self.tables(log("Acme"), "| Acme | Other role | No | | | Pending | |\n")
         self.refused("board", why="must match")
         self.assertFalse((self.root / "outreach" / "board.html").exists())
+
+
+class LiveBoard(Layer):
+    """board.py serve: each change on the board runs tracker.py, with its rules, and nothing else."""
+
+    def setUp(self):
+        super().setUp()
+        self.tables(log("Acme", contacts="Maya Stone (HM, High)") + log("Beta", emails="", status="handoff-pending"),
+                    "| Acme | PMM | No | | | Pending | |\n| Beta | PMM | No | | | Pending | |\n",
+                    "| 2026-11-01 | Acme | PMM | 2026-11-08 | N1 nudge manager | messages.md | |\n")
+        self.board = self.mod("board")
+
+    def read(self, name):
+        return (self.root / "outreach" / name).read_text(encoding="utf-8")
+
+    def act(self, op, **body):
+        return self.board.ACTIONS[op](body)
+
+    def refused_act(self, op, why, **body):
+        before = [self.read(n) for n in ("log.md", "replies.md", "followups.md")]
+        with self.assertRaises(self.board.Refused) as e:
+            self.act(op, **body)
+        self.assertIn(why, str(e.exception))
+        self.assertEqual(before, [self.read(n) for n in ("log.md", "replies.md", "followups.md")])
+
+    def test_cards_sit_in_their_column(self):
+        page = self.board.render(self.TODAY)
+        for slug, col in (("acme-pmm", "applied"), ("beta-pmm", "todo")):
+            start = page.index(f'data-app="{slug}"')
+            self.assertIn(f'data-pipe="{col}"', page[start:start + 80])
+        self.assertIn('data-live="0"', page)
+        self.assertIn('data-live="1"', self.board.render(self.TODAY, key="k"))
+
+    def test_moving_to_interview_records_the_reply_and_the_date(self):
+        self.act("move", id="acme-pmm", to="interview", **{"from": "Maya Stone"}, date="2026-12-20", what="first round")
+        self.assertIn("| Acme | PMM | Yes |", self.read("replies.md"))
+        self.assertIn("| Maya Stone | Interview |", self.read("replies.md"))
+        follow = self.read("followups.md")
+        self.assertIn("| 2026-12-20 | Interview: first round |", follow)
+        self.assertRegex(follow, r"N1 nudge manager \| messages.md \| \d{4}-\d{2}-\d{2} \(replied\)")
+        a = [a for a in self.mod("tracker").load() if a["id"] == "acme-pmm"][0]
+        self.assertEqual(self.board.pipe(a), "interview")
+        self.assertEqual(self.board.interviews(a)[0]["date"], "2026-12-20")
+
+    def test_an_application_not_in_yet_is_submitted_on_its_way(self):
+        self.act("move", id="beta-pmm", to="applied")
+        self.assertIn("| submitted | outreach/beta-pmm/ |", self.read("log.md"))
+
+    def test_moving_back_and_reopening_are_refused(self):
+        self.act("move", id="acme-pmm", to="offer")
+        self.refused_act("move", "can't move back", id="acme-pmm", to="applied")
+        self.act("move", id="acme-pmm", to="closed", outcome="Withdrawn", reason="took the other offer")
+        self.assertIn("| Withdrawn (took the other offer) |", self.read("replies.md"))
+        self.assertIn("| closed | outreach/acme-pmm/ |", self.read("log.md"))
+        self.refused_act("move", "closed", id="acme-pmm", to="interview")
+
+    def test_closing_needs_how_it_ended(self):
+        self.refused_act("move", "how it ended", id="acme-pmm", to="closed")
+
+    def test_notes_and_follow_ups(self):
+        self.act("note", id="acme-pmm", text="Maya | asked\nfor a deck")
+        self.assertIn(": Maya / asked for a deck |", self.read("replies.md"))
+        self.act("done", id="acme-pmm", action="N1 nudge manager")
+        self.assertRegex(self.read("followups.md"), r"messages.md \| \d{4}-\d{2}-\d{2} \|")
+        self.refused_act("done", "no longer open", id="acme-pmm", action="N1 nudge manager")
+        self.refused_act("note", "no longer on the board", id="nobody", text="x")
+
+    def test_a_job_applied_to_elsewhere_joins_the_tables(self):
+        self.act("add", company="Stark", role="Brand Manager", url="", date="2026-11-20", where="LinkedIn",
+                 to="heard", note="found it myself")
+        log_md = self.read("log.md")
+        self.assertIn("| 2026-11-20 | Stark | Brand Manager | none | applied via LinkedIn |", log_md)
+        self.assertIn("| submitted | outreach/stark-brand/ |", log_md)
+        self.assertIn("| Stark | Brand Manager | Yes |", self.read("replies.md"))
+        self.assertIn("found it myself", self.read("replies.md"))
+        self.refused_act("add", "already on your board", company="Stark", role="Brand Manager", date="2026-11-21")
+        self.act("add", company="Stark", role="Brand Manager", date="2026-12-01", reapply=True)
+        self.assertIn("outreach/stark-brand-2/", self.read("log.md"))
+        self.refused_act("add", "pick a date", company="Wayne", role="PM", date="20/11/2026")
+
+    def test_the_server_takes_changes_only_with_its_key(self):
+        import http.client
+        import threading
+        from http.server import HTTPServer
+        server = HTTPServer(("127.0.0.1", 0), self.board.BaseHTTPRequestHandler)
+        port = server.server_port
+        server.RequestHandlerClass = self.board.make_handler("secret-key", port)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            def call(method, path, body=None, **headers):
+                c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                c.request(method, path, body=body, headers=headers)
+                r = c.getresponse()
+                return r.status, r.read().decode("utf-8")
+            note = json.dumps({"id": "acme-pmm", "text": "via http"})
+            status, page = call("GET", "/")
+            self.assertEqual(status, 200)
+            self.assertIn('data-key="secret-key"', page)
+            self.assertEqual(call("GET", "/", Host="evil.example")[0], 403)
+            self.assertEqual(call("POST", "/api/note", note, **{"Content-Type": "application/json"})[0], 403)
+            self.assertEqual(call("POST", "/api/note", note, **{"Content-Type": "text/plain",
+                                                                 "X-Board-Key": "secret-key"})[0], 403)
+            self.assertNotIn("via http", self.read("replies.md"))
+            status, res = call("POST", "/api/note", note, **{"Content-Type": "application/json",
+                                                              "X-Board-Key": "secret-key"})
+            self.assertTrue(json.loads(res)["ok"], res)
+            self.assertIn("via http", self.read("replies.md"))
+            self.assertTrue((self.root / "outreach" / "board.html").exists(), "the snapshot is rebuilt")
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 class Sweep(Layer):

@@ -28,7 +28,7 @@ New here as a reviewer? [How it's built](#how-its-built) explains the architectu
 5. **Finds their email addresses,** without needing any paid service. Each address comes with a High, Medium or Low confidence and the evidence behind it.
 6. **Writes to them in your voice,** in your language, with your CV attached. Each email points to the one piece of your work that best matches the job. If you know someone at the company, it drafts a note asking them for a referral, for you to send.
 7. **Sends only after you say so.** The emails wait in your Drafts folder with your CV attached. Nothing leaves until you open each one, read it and press Send yourself. (Rather not open your mail each time? There is an optional mode where you read the emails on a page in your browser and give your assistant a code from that page.)
-8. **Follows up and keeps score.** It checks for replies, drafts your answers, sends one polite reminder after a week, and keeps a tracker. Say "show my board" to see every application on one page: who you wrote to, what came back, and what is due next.
+8. **Follows up and keeps score.** It checks for replies, drafts your answers, sends one polite reminder after a week, and keeps a tracker. Say "open my board" to see every application on one page: who you wrote to, what came back, and what is due next.
 9. **Gets you ready for interviews.** It researches who will interview you, then plays that person in a practice interview and shows you a stronger version of each answer.
 
 ## What you'll see
@@ -67,11 +67,17 @@ A few minutes later you get your first shortlist: a table of real, current jobs,
 | "apply to <link>" | tailors the CV, fills the form, finds the people, drafts the emails |
 | "the drafts are sent" | records that you sent them and sets the follow-up date |
 | "any replies?" or "sweep my inbox" | reads new mail about your applications and drafts answers |
-| "show my board" | opens one page with every application and what is due next |
+| "open my board" | opens one page with every application and what is due next |
 | "how is it going?" | reviews what works and what to change |
 | "prepare me for the interview" or "practise an interview for <company>" | researches the interviewer and runs a mock interview |
 
 New jobs from the boards you follow are reported by themselves when a session starts.
+
+**Your board.** Say "open my board" and every application appears on one page, sorted by where it stands: not sent yet, applied, heard back, interview, offer, closed. The cards that need you are marked, late follow-ups are flagged, and you can search, filter, or add a job you applied to on your own. Click a card to see who you wrote to, what came back and your next step, and to add interview dates or notes.
+
+![The application board: six applications in columns from "Not sent yet" to "Closed"](docs/images/board.png)
+
+![One application's details: interviews, next step, the people contacted and notes](docs/images/board-card.png)
 
 ## What you need
 

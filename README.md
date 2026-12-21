@@ -23,6 +23,7 @@ A folder you hand to your AI assistant. It then works as your job-search partner
 
 ## How long it takes
 
+- **The easy way, 15 minutes to start:** your CV, the job titles you want and where, then a first shortlist of real jobs. The rest of the setup comes in short steps, each when you need it: connecting your LinkedIn or job-board account right after the first list (3 to 5 minutes), your favourite companies when you search again, and email and the coaching interview the first time you want to apply.
 - **First session, 45 to 60 minutes:** your CV, five key questions, a market reality check, and your first shortlist of real jobs.
 - **Second session, roughly 1.5 to 2.5 hours, any later day (you can stop and pick up again):** the coaching interview, your accounts and permissions, email setup, and your first application with your assistant explaining each step. The interview asks only what your first application needs; the rest (who you know, your notice period, salary questions on forms) comes up later, one short question at a time, the first time it matters.
 - **Or a quick start, roughly 1 to 1.5 hours:** the interview, email drafts, and your first application. Your LinkedIn and job-board accounts and the full list of job sources wait until after that application.

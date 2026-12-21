@@ -2,7 +2,7 @@
 
 Output: one triage file the owner picks from, which passes `python3 scripts/triage.py check`. Nothing is submitted in this flow.
 
-Two sizes. **Quick** (onboarding step 5, or "a few jobs"): wish-list boards plus one search per target title, at most ten searches. **Full** (default): every source in `brief.md`, at most twenty-five searches per run; when that budget runs out, say what was left unsearched and offer a second run.
+Three sizes. **First look** ([`fast-start.md`](fast-start.md) step 5): one search per target title, at most five, at most 12 postings read, stop at 5 kept. **Quick** (onboarding step 5, or "a few jobs"): wish-list boards plus one search per target title, at most ten searches. **Full** (default): every source in `brief.md`, at most twenty-five searches per run; when that budget runs out, say what was left unsearched and offer a second run.
 
 **Target: at least 10 kept jobs** (tiers A to C: open, posted in the last 30 days, past every gate) in a Full run. Stop searching early once 10 are kept and every source in `brief.md` was tried once. Fewer than 10 when the budget runs out → say how many, which sources gave nothing, and offer one of: a second run, a wider place or title in the brief, or a larger stretch share. Never pad the list with dropped or unverified rows to reach the number.
 

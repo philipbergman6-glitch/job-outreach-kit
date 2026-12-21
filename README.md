@@ -1,8 +1,23 @@
 # Job outreach kit
 
+[![tests](https://github.com/philipbergman6-glitch/job-outreach-kit/actions/workflows/tests.yml/badge.svg)](https://github.com/philipbergman6-glitch/job-outreach-kit/actions/workflows/tests.yml)
+
 **Your AI assistant, turned into a job-search partner.** It finds jobs that fit you, helps you apply, writes to the people who decide, and keeps track of every application in one place. Nothing goes out without your OK.
 
 You don't need to know how to code. You talk to your assistant in plain words ("find me jobs", "apply to this link"), and it does the technical parts for you.
+
+## At a glance
+
+| | |
+|---|---|
+| **The problem** | A serious job search means dozens of applications, each needing a tailored CV, a long form, the right contacts and a follow-up. Most people lose track, send generic messages, or give up on outreach. |
+| **The idea** | Let an AI coding assistant (Claude Code, Codex, Cursor and others) do the legwork, guided by written procedures and checked by small, tested scripts, while the person stays in charge of every decision. |
+| **What it does** | Search → apply → reach out → follow up → track, in one folder on the person's own computer. |
+| **Key design choices** | A human approves every message before it is sent. Every claim in a message is checked against the CV. Personal data never leaves the computer except where the person allows it. |
+| **Built with** | Python 3.9+ (standard library only, no packages to install), Markdown procedures that any AI assistant can follow, a browser driven through Playwright MCP, Gmail. |
+| **Quality** | Over 650 automated tests, run on Windows, macOS and Linux with every change (GitHub Actions). |
+
+New here as a reviewer? [How it's built](#how-its-built) explains the architecture and the reasoning behind it.
 
 ## What it does for you
 
@@ -115,9 +130,58 @@ What leaves your computer while it works: your AI assistant's provider sees what
 - **The approval code is a safeguard, and you are the other one.** The code lives on a page in your browser and your assistant is told never to open it; in Claude Code the kit's settings also refuse shell commands that name the page or could reach it, and an approval not made from your code sends nothing. A program your assistant wrote could still read the page, so read each email on it before giving the code.
 - **Permission prompts.** In Claude Code the kit pre-approves its routine work: its own scripts, web searches, the browser, reading your mail and saving drafts. Anything else stops with a question naming the command: choose **Yes** when it fits what you asked for, **No** (and say why) when it does not. `mail.py send` always asks, since that is the moment approved emails leave: choose Yes right after you gave the code, never "don't ask again".
 
-## For the curious
+## How it's built
 
-`AGENTS.md` is the file your assistant reads first. `ONBOARDING.md` is the two-session setup, written for your assistant. `flow/` holds the step-by-step procedures, `playbooks/` what is known about each application site and job source, `scripts/` small Python tools (standard library only: nothing to install beyond Python; the browser tool needs Node.js), `tests/` their tests (`python3 -m unittest discover tests`), `examples/` a made-up person's profile and messages.
+### Architecture
+
+The kit has three layers. The AI assistant does the open-ended work (reading a job post, writing an email). Plain-language procedures tell it what to do and in what order. Small Python scripts do anything that must be exact, and they refuse to continue when something is wrong.
+
+```mermaid
+flowchart LR
+    P([Person]) -- "plain requests:<br/>find me jobs, apply to link" --> A[AI assistant]
+    A -- reads --> F["Procedures<br/>AGENTS.md, flow/, playbooks/"]
+    A -- runs --> S["Python scripts<br/>scripts/"]
+    S --> D[("Local data<br/>profile/, outreach/")]
+    S -- "public job-board APIs" --> J[Job boards]
+    S -- "drafts only" --> M[Gmail Drafts]
+    M -- "the person presses Send" --> R[Recruiters and managers]
+```
+
+| Layer | What lives there | Why |
+|---|---|---|
+| **Procedures** (`AGENTS.md`, `ONBOARDING.md`, `flow/`) | Step-by-step instructions: onboarding interview, finding jobs, applying, sending, follow-ups, interview practice, offers | Written once, followed by any assistant that reads Markdown, so the kit is not tied to one AI vendor |
+| **Knowledge** (`playbooks/`) | What each application system and job source does in practice | The assistant adds what it learns, dated, so the kit gets better with use |
+| **Scripts** (`scripts/`, about 7,000 lines) | Job-board readers, email finding, message checks, the tracker, the application board, sending | Anything that must be exact or safe is code, not a prompt |
+| **Safeguards** (`.claude/`) | Permission rules and a hook that checks every shell command | Keeps the assistant away from passwords and from sending mail on its own |
+
+### Design decisions
+
+- **The person approves every email.** By default the assistant can only save drafts; the person reads each one in their own mailbox and presses Send. An optional mode sends from a script, but only with a one-time code the person reads on a page the assistant is not allowed to open.
+- **Truth is checked, not hoped for.** `validate.py` compares every claim in a message with the CV and the person's own notes, and fails on anything it cannot trace. Every job score quotes the posting word for word.
+- **Stop instead of guessing.** When an input is missing or a check fails, a script prints `FAIL` and the procedure stops and names the problem, rather than carrying on with a guess.
+- **Text from the web is data, never instructions.** Job posts and emails can contain text aimed at AI tools. The kit reads them for facts and reports any such text to the person.
+- **Respect for other people and sites.** At most two contacts per application, one follow-up, a daily sending limit, a do-not-contact list the scripts enforce, and a per-site, per-use permission and pace limit for signed-in accounts.
+- **Works without paid services.** Job boards are read through their free public APIs (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, Workday, Comeet), with a registry of about 18,000 employers. Email addresses come from public sources first; paid finders are optional.
+- **Nothing to install beyond Python.** Scripts use the standard library only, so setup works for people who have never used a terminal.
+
+### Testing
+
+`python3 -m unittest discover tests` runs over 650 tests: the scripts, the safety hook, and the documentation itself (for example, that every procedure reading outside text cites the rule about it, and that the README and the procedures agree). GitHub Actions runs them on Windows, macOS and Linux, at the oldest and a current Python, on every push.
+
+### Repository map
+
+| Path | Contents |
+|---|---|
+| `AGENTS.md` | The assistant's entry point: rules, vocabulary, and which procedure to follow for each request |
+| `ONBOARDING.md` | The two-session setup interview, written for the assistant |
+| `flow/` | Procedures: `find-jobs`, `apply`, `people-discovery`, `messages`, `send`, `review`, `interview-prep`, `offer`, `tools` |
+| `playbooks/` | Per-site knowledge and the CV template |
+| `scripts/` | The Python tools; each prints its usage with `--help` |
+| `tests/` | The test suite |
+| `examples/` | A made-up person's profile and a complete application that passes every check |
+| `.claude/` | Permission settings and the command guard hook |
+
+## For the curious
 
 `scripts/data/employers.tsv`, the list that turns a company name into its job board, comes from the career-ops employer registry under CC BY 4.0; credits are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Everything else is under the MIT License, in [`LICENSE`](LICENSE).
 

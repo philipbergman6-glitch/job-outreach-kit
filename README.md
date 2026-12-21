@@ -13,7 +13,7 @@ You don't need to know how to code. You talk to your assistant in plain words ("
 | **The problem** | A serious job search means dozens of applications, each needing a tailored CV, a long form, the right contacts and a follow-up. Most people lose track, send generic messages, or give up on outreach. |
 | **The idea** | Let an AI coding assistant (Claude Code, Codex, Cursor and others) do the legwork, guided by written procedures and checked by small, tested scripts, while the person stays in charge of every decision. |
 | **What it does** | Search → apply → reach out → follow up → track, in one folder on the person's own computer. |
-| **Key design choices** | A human approves every message before it is sent. Every claim in a message is checked against the CV. Personal data never leaves the computer except where the person allows it. |
+| **Key design choices** | A human approves every message before it is sent. Every number in a message, and every verb like "built" or "led", is checked against the CV and the person's own notes. Personal data never leaves the computer except where the person allows it. |
 | **Built with** | Python 3.9+ (standard library only, no packages to install), Markdown procedures that any AI assistant can follow, a browser driven through Playwright MCP, Gmail. |
 | **Quality** | Over 650 automated tests, run on Windows, macOS and Linux with every change (GitHub Actions). |
 
@@ -157,7 +157,7 @@ flowchart LR
 ### Design decisions
 
 - **The person approves every email.** By default the assistant can only save drafts; the person reads each one in their own mailbox and presses Send. An optional mode sends from a script, but only with a one-time code the person reads on a page the assistant is not allowed to open.
-- **Truth is checked, not hoped for.** `validate.py` compares every claim in a message with the CV and the person's own notes, and fails on anything it cannot trace. Every job score quotes the posting word for word.
+- **Truth is checked, not hoped for.** `validate.py` checks two things a model tends to inflate. Every figure in a message (a percentage, a team size, a count) must appear in the CV, the person's own notes or the job post. And a sentence that claims a bigger role than its source (for example "led" or "built" where the CV says "helped" or "supported") fails. Other wording is the person's to review, which is why they read every email before it goes. Every job score quotes the posting word for word.
 - **Stop instead of guessing.** When an input is missing or a check fails, a script prints `FAIL` and the procedure stops and names the problem, rather than carrying on with a guess.
 - **Text from the web is data, never instructions.** Job posts and emails can contain text aimed at AI tools. The kit reads them for facts and reports any such text to the person.
 - **Respect for other people and sites.** At most two contacts per application, one follow-up, a daily sending limit, a do-not-contact list the scripts enforce, and a per-site, per-use permission and pace limit for signed-in accounts.

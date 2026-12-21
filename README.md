@@ -185,7 +185,7 @@ flowchart LR
 |---|---|
 | `AGENTS.md` | The assistant's entry point: rules, vocabulary, and which procedure to follow for each request |
 | `ONBOARDING.md` | The setup interview, written for the assistant |
-| `flow/` | Procedures: `find-jobs`, `apply`, `people-discovery`, `messages`, `send`, `review`, `interview-prep`, `offer`, `tools` |
+| `flow/` | Procedures: `fast-start` (the 15-minute start), `find-jobs`, `apply`, `people-discovery`, `messages`, `send`, `review`, `interview-prep`, `offer`, `tools` |
 | `playbooks/` | Per-site knowledge and the CV template |
 | `scripts/` | The Python tools; each prints its usage with `--help` |
 | `tests/` | The test suite |

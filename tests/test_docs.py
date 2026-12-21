@@ -1026,3 +1026,40 @@ class Safeguards(unittest.TestCase):
             for c in h["hooks"]:
                 self.assertEqual(c.get("onFailure"), "block")
                 self.assertIn(".claude/hooks/guard.", c["command"] + " ".join(c.get("args", [])))
+
+
+class FifteenMinuteStart(unittest.TestCase):
+    """CV, titles and place lead straight to a first shortlist; mail, browser and the rest wait."""
+
+    def test_offered_before_session_one(self):
+        one = read("ONBOARDING.md").split("# Session 1: first shortlist")[1].split("## 1.")[0]
+        self.assertIn("flow/fast-start.md", one)
+        self.assertIn("flow/fast-start.md", self_agents_step_one())
+
+    def test_it_ends_on_the_session_one_marker(self):
+        fast = read("flow/fast-start.md")
+        for word in ("Start: 15-minute", "Step 5 done (15-minute)", "triage.py check", "PROFILE OK",
+                     "tracker.py init", "Round 1 of 1"):
+            self.assertIn(word, fast)
+
+    def test_it_defers_mail_and_browser(self):
+        basics = section(read("flow/fast-start.md"), "1. Check the basics (2 minutes)")
+        for row in ("Print a PDF", "Check a mail server", "Drive a browser", "deferred"):
+            self.assertIn(row, basics)
+
+    def test_session_two_finishes_what_it_left(self):
+        two = read("ONBOARDING.md").split("# Session 2: ready to apply")[1].split("## 6.")[0]
+        self.assertIn("Start: 15-minute", two)
+        fast = read("flow/fast-start.md")
+        for word in ("Your job sites", "Your companies", "Ready to apply", "Quick start", "Step 10 done"):
+            self.assertIn(word, section(fast, "Then: the add-ons"))
+
+    def test_find_jobs_names_the_first_look_size(self):
+        self.assertIn("**First look**", read("flow/find-jobs.md"))
+
+    def test_readme_names_it(self):
+        self.assertIn("15 minutes", section(read("README.md"), "How long it takes"))
+
+
+def self_agents_step_one():
+    return next(l for l in section(read("AGENTS.md"), "Start of every session").splitlines() if l.startswith("1. "))

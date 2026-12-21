@@ -22,9 +22,11 @@ The owner answers the whole round in one reply. A question that hangs on another
 
 # Session 1: first shortlist
 
+Start with the [15-minute start](flow/fast-start.md).
+
 ## 1. Check what you can do
 
-Test each capability in [`flow/tools.md`](flow/tools.md) (setup installed Python and Node.js when it ran; a failing row takes its fix there), then tell the owner in two or three sentences what will be automatic and what they will do by hand.
+Test each capability in [`flow/tools.md`](flow/tools.md) (setup installed Python and Node.js when it ran; a failing row takes its fix there), then tell the owner in two or three sentences what is automatic and what they do by hand.
 
 **Done when** every capability row except "Read the owner's mailbox" and "Save mail drafts" (tested in session 2, once step 7 allows `mailbox`) has a tested yes or no in `profile/onboarding.md`, and the owner has heard the result.
 
@@ -32,7 +34,7 @@ Test each capability in [`flow/tools.md`](flow/tools.md) (setup installed Python
 
 Ask for the CV as a PDF in the kit's `profile` folder: they drag it there in Finder (macOS) or File Explorer (Windows), or tell you where it is and you copy it. Not a PDF yet → walk them through exporting one from Word, Google Docs or Pages, keeping the original beside it for later edits. Only a photo or scan → offer to retype it from the image for them to check.
 
-Read the PDF fully and save its text, line by line, beside it as `<same name>.txt` (`profile/cv.pdf` → `profile/cv.txt`): `validate.py` checks every claim in the messages against it. Jumbled text, or none, means application sites read it the same way: ask for a fresh export from the original. Read back a ten-line summary (name, contact details, current role, past roles with dates, education, languages, links) and ask what is wrong or out of date. Several versions (by language, market or role type) → collect all and ask when each is used.
+Read the PDF fully and save its text, line by line, beside it as `<same name>.txt` (`profile/cv.pdf` → `profile/cv.txt`): `validate.py` checks every claim in the messages against it. Jumbled text, or none, means application sites read it the same way: ask for a fresh export from the original. Read back a ten-line summary (name, contact details, current role, past roles with dates, education, languages, links) and ask what is wrong or outdated. Several versions (by language, market or role type) → collect all and ask when each is used.
 
 **Done when** the owner has confirmed the summary, every CV is a readable PDF in `profile/` with its `.txt`, and `profile/onboarding.md` names the original they edit.
 
@@ -55,7 +57,7 @@ Then the **reality check**, before writing anything down: for the main title and
 Write `profile/profile.json` from [`profile/profile.example.json`](profile/profile.example.json): only what forms and the validator need; reasons stay in `brief.md`. `form_answers`, `accounts` and `languages` wait for session 2 (empty, `accounts` refuses every signed-in use).
 
 - `portfolio`, the catalog of the owner's work: one entry per hook from step 3; an unknown text stays `""` and `shareable` `false` until step 6. Owner on GitHub → `python3 scripts/portfolio.py github <user name>` suggests their public repositories; add only those they confirm are theirs and worth showing. An older profile with a `hooks` list → `python3 scripts/portfolio.py migrate` prints entries from `brief.md` → "Hooks"; fill the gaps with the owner, then replace `hooks`.
-- `watch` starts here, so new jobs show up from the next session, quick start included: the wish-list boards from step 3, `title` from "Targets" (local-language titles too), `location` a pattern of "Where" (with `remote` when they would work remotely), `days` 30. Step 9 adds the other sources.
+- `watch` starts here, so new jobs show up from the next session: the wish-list boards from step 3, `title` from "Targets" (local-language titles too), `location` a pattern of "Where" (with `remote` when they would work remotely), `days` 30. Step 9 adds the other sources.
 
 Then `python3 scripts/tracker.py init`: every session start from now on reads its four tracker files.
 
@@ -69,7 +71,7 @@ Run [`flow/find-jobs.md`](flow/find-jobs.md) in its **quick** form: the wish-lis
 
 # Session 2: ready to apply
 
-Ask once, at the start, recommending the full setup unless they want their first application today:
+`Start: 15-minute` → its add-ons instead. Else ask once, recommending the full setup unless they want their first application today:
 
 - **Full setup:** steps 6 to 10 in order.
 - **Quick start:** step 6's rounds before the first application, step 7's `mailbox` question only (drafts, replies and bounces need it), step 8 items 1, 4 and 6, then step 10. Sending: drafts (B1 if they create the app password now, else B2), else C. Deferred: the rest of step 7 (job-site uses stay refused: public pages and checklists instead), step 9 (`brief.md` → "Job sources" reads `public boards and web search (quick start)`, and `watch` holds only the wish-list boards from step 4), and step 8 items 2, 3 and 5. Write `Quick start`, `Step 7 deferred` and `Step 9 deferred` in `profile/onboarding.md`; `Step 10 done` still ends onboarding. After the first application, and again at the first review, offer each deferred step once, in one line ("continue onboarding" runs it).

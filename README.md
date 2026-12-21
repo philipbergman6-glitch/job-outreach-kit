@@ -73,7 +73,7 @@ A few minutes later you get your first shortlist: a table of real, current jobs,
 
 New jobs from the boards you follow are reported by themselves when a session starts.
 
-**Your board.** Say "open my board" and every application appears on one page, sorted by where it stands: not sent yet, applied, heard back, interview, offer, closed. The cards that need you are marked, late follow-ups are flagged, and you can search, filter, or add a job you applied to on your own. Click a card to see who you wrote to, what came back and your next step, and to add interview dates or notes.
+**Your board.** Say "open my board" and every application appears on one page, sorted by where it stands: not sent yet, applied, heard back, interview, offer, closed. The cards that need you are marked, late follow-ups are flagged, and you can search, filter, or add a job you applied to on your own. Click a card to see who you wrote to, what came back and your next step, and to add interview dates or notes. Drag a card from one column to the next as things move.
 
 ![The application board: six applications in columns from "Not sent yet" to "Closed"](docs/images/board.png)
 

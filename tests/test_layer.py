@@ -282,17 +282,49 @@ class Board(Layer):
         self.assertIn('data-stage="action"', page[page.rindex("<tr", 0, page.index('data-id="acme-pmm"')):][:80])
         self.assertIn("Maya Stone", acme)
         self.assertIn("High", acme)
-        self.assertIn("N1 nudge manager", acme)
+        self.assertIn("Follow up with the manager<", acme)
         for slug, stage in (("beta-pmm", "action"), ("gamma-pmm", "closed"), ("delta-pmm", "live")):
             start = page.rindex("<tr", 0, page.index(f'data-id="{slug}"'))
             self.assertIn(f'data-stage="{stage}"', page[start:start + 80], slug)
         self.assertIn("Interview", page)
 
+    def test_the_page_speaks_plainly(self):
+        """No table values, file names, folder ids or commands on the page the owner reads."""
+        self.tables(log("Acme", emails="2026-01-01") + log("Beta", emails="held", status="handoff-pending",
+                                                             url="https://x/b"),
+                    "| Acme | PMM | No | | | Pending | |\n| Beta | PMM | No | | | Pending | |\n",
+                    "| 2026-11-01 | Acme | PMM | 2026-11-08 | N1 nudge manager | messages.md | 2026-11-08 |\n"
+                    "| 2026-11-01 | Beta | PMM | 2026-11-09 | N2 nudge recruiter | messages.md | |\n")
+        page = self.build()
+        visible = page.split("<body", 1)[1].split('<script type="application/json"', 1)[0]
+        for internal in ("tracker.py", "log.md", "handoff-pending", "outreach/", "N1 nudge", "acme-pmm<",
+                         "Reply in hand", "Status closed"):
+            self.assertNotIn(internal, visible)
+        self.assertIn("waiting for you to finish the form", visible)
+        self.assertIn("gone quiet", visible)
+        self.assertIn("Follow up with the recruiter<", visible)
+        data = page.split('<script type="application/json" id="apps">', 1)[1].split("</script>", 1)[0]
+        self.assertNotIn("tracker.py", data)
+
+    def test_a_rejection_ends_its_reminders(self):
+        """A reply that closes the application drops its nudge: the card shows no reminder after it."""
+        self.tables(log("Hooli", day="2026-11-10", emails="2026-11-10", contacts="Gavin B (HM, Low)"),
+                    "| Hooli | PMM | Yes | 2026-11-12 | ATS | Rejected | |\n",
+                    "| 2026-11-10 | Hooli | PMM | 2026-11-17 | N1 nudge manager | messages.md | |\n")
+        page = self.build()
+        card = page[page.index('data-app="hooli-pmm"'):].split("</article>")[0]
+        self.assertIn('data-pipe="closed"', card)
+        self.assertNotIn("Follow up", card)
+        row = page[page.index('data-id="hooli-pmm"'):].split("</tr>")[0]
+        self.assertNotIn("follow-up", row)
+        self.assertNotIn("Follow up", row)
+        self.assertEqual(self.mod("tracker").due(self.TODAY), [])
+
     def test_a_cold_application_needs_the_owner(self):
         self.tables(log("Acme", emails="2026-01-01"), "| Acme | PMM | No | | | Pending | |\n")
         page = self.build()
         self.assertIn('<tr data-stage="action" data-id="acme-pmm"', page)
-        self.assertIn("cold", page)
+        self.assertIn("gone quiet", page)
 
     def test_cells_are_escaped_and_links_are_only_web_links(self):
         self.tables(log("<script>alert(1)</script>", role='A&B "lead"', url="javascript:alert(2)",

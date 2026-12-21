@@ -13,7 +13,8 @@ Applied, Heard back, Interview, Offer, Closed), one card each. List: one row per
 the date applied, the manager and recruiter with email confidence and what happened to each, the
 reply, and the next due action (the same reading as `tracker.py due`). Both are filtered by the same
 search box and the chips Needs you (a follow-up urgent, overdue or made moot by a reply, an
-application gone cold, or one not in yet), Reply in hand, Waiting and Closed.
+application gone cold, or one not in yet), Got a reply, Waiting and Closed. The page speaks plainly:
+statuses, follow-up states and nudges are shown in everyday words, never as table values or commands.
 
 Served, the board is also where the owner keeps it up to date: drag a card to another column (or use
 Move on its card), add a note, set an interview date, mark a follow-up done, and add a job applied to
@@ -48,7 +49,7 @@ import tracker
 
 HERE = Path(__file__).resolve().parent
 OUT = tracker.OUT / "board.html"
-STAGES = (("action", "Needs you"), ("live", "Reply in hand"), ("waiting", "Waiting"), ("closed", "Closed"))
+STAGES = (("action", "Needs you"), ("live", "Got a reply"), ("waiting", "Waiting"), ("closed", "Closed"))
 # The board's columns: where an application stands, read from log.md Status and replies.md Outcome.
 PIPE = (("todo", "Not sent yet"), ("applied", "Applied"), ("heard", "Heard back"), ("interview", "Interview"),
         ("offer", "Offer"), ("closed", "Closed"))
@@ -58,6 +59,61 @@ NOT_IN_YET = ("started", "handoff-pending")
 INTERVIEW = re.compile(r"\s*interview\b", re.I)
 CLOSE_AS = ("Rejected", "Withdrawn", "Dropped", "Expired", "Closed")
 DEFAULT_PORT = 8765
+# log.md Status and due() State, as the owner reads them.
+STATUS_WORDS = {"started": "being prepared", "handoff-pending": "waiting for you to finish the form",
+                "submitted": "applied", "sent": "applied, emails sent", "closed": "closed"}
+STATE_WORDS = {"overdue": "late", "urgent": "today", "answered": "replied", "waiting": "coming up", "cold": "gone quiet"}
+
+
+def status_words(s):
+    return STATUS_WORDS.get(s.strip().lower(), s)
+
+
+def action_words(action):
+    """A follow-up's Action in everyday words: "N1 nudge manager" -> "Follow up with the manager"."""
+    for _, label, _, nudge in tracker.SIDES:
+        m = nudge.match(action)
+        if m:
+            rest = re.sub(r"^nudge\s+(?:the\s+)?(?:manager|recruiter)\b", "", action[m.end():].strip(), flags=re.I)
+            rest = rest.strip(" :-")
+            return f"Follow up with the {label.lower()}" + (f": {rest}" if rest else "")
+    m = tracker.NUDGE.match(action)
+    if m:
+        rest = action[m.end():].strip(" :-")
+        return "Follow up" + (f": {rest}" if rest else "")
+    return action
+
+
+def channel_words(c):
+    return {"other-form": "the company's own form", "email": "by email"}.get(c.strip().lower(), c)
+
+
+def emails_words(e):
+    return {"": "none", "held": "on hold", "-": "none"}.get(e.strip().lower(), e)
+
+
+def people_words(state, closed=False):
+    """A contact's state in everyday words; once the application is closed, its unsent follow-up is dropped."""
+    if closed:
+        state = re.sub(r",\s*nudge [^,]*", "", state)
+    return re.sub(r"\bnudged\b", "followed up", re.sub(r"\bnudge\b", "follow-up", state))
+
+
+def when_words(r, today):
+    """When a due() row is due, without file names or commands."""
+    when = r.get("When")
+    if r["State"] == "answered":
+        return "they replied, so no follow-up is needed: mark it done"
+    if r["State"] == "cold":
+        return "no reply after the follow-up: time to move on"
+    if when is None:
+        return r["Due"]
+    n = (when - today).days
+    if n > 0:
+        return f"{when.isoformat()}, in {n} day{'s' if n != 1 else ''}"
+    if n == 0:
+        return f"{when.isoformat()}, today"
+    return f"{when.isoformat()}, {-n} day{'s' if n != -1 else ''} late"
 
 
 def esc(s):
@@ -112,7 +168,7 @@ def people_cell(a):
     got = tracker.recipients(a)
     if not got:
         return '<span class="quiet">none found</span>'
-    return "".join(f'<div class="who"><b>{esc(label)}</b> {esc(who)}<span class="sub">{esc(state)}</span></div>'
+    return "".join(f'<div class="who"><b>{esc(label)}</b> {esc(who)}<span class="sub">{esc(people_words(state, a["closed"]))}</span></div>'
                    for label, (who, state) in got.items())
 
 
@@ -126,18 +182,17 @@ def reply_cell(a):
         f'<span class="sub">{esc(r["Notes"])}</span>' if r.get("Notes") else "")
 
 
-def next_cell(a, rows, st):
+def next_cell(a, rows, st, today):
     if st == "closed":
-        why = "Status closed" if a["closed_by"] == "status" else a["reply"].get("Outcome", "")
-        return f'<span class="quiet">nothing: {esc(why)}</span>'
+        return '<span class="quiet">nothing, it is closed</span>'
     if not rows:
         if a["log"]["Status"].strip().lower() in NOT_IN_YET:
             return "finish the application"
-        return '<span class="quiet">wait</span>'
+        return '<span class="quiet">waiting to hear back</span>'
     out = []
     for r in rows[:3]:
-        out.append(f'<div><span class="state {esc(r["State"])}">{esc(r["State"])}</span> {esc(r["Action"])}'
-                   f'<span class="sub">{esc(r["Due"])} · {esc(r["Next"])}</span></div>')
+        out.append(f'<div><span class="state {esc(r["State"])}">{esc(STATE_WORDS[r["State"]])}</span> '
+                   f'{esc(action_words(r["Action"]))}<span class="sub">{esc(when_words(r, today))}</span></div>')
     if len(rows) > 3:
         out.append(f'<span class="sub">and {len(rows) - 3} more</span>')
     return "".join(out)
@@ -145,21 +200,21 @@ def next_cell(a, rows, st):
 
 def search_text(a):
     l = a["log"]
-    return " ".join((l["Company"], l["Role"], l["Contacts"], l["Status"], l["Apply channel"],
+    return " ".join((l["Company"], l["Role"], l["Contacts"], status_words(l["Status"]), channel_words(l["Apply channel"]),
                      a["reply"].get("Outcome", ""), a["reply"].get("Notes", ""))).lower()
 
 
-def row_html(a, rows):
+def row_html(a, rows, today):
     st = stage(a, rows)
     l = a["log"]
     return st, f"""<tr data-stage="{st}" data-id="{esc(a['id'])}" data-s="{esc(search_text(a))}">
-<td class="co"><strong>{link(l['JD URL'], l['Company'])}</strong><span class="sub">{esc(l['Role'])}</span><span class="id">{esc(a['id'])}</span></td>
-<td class="num" data-label="Applied">{esc(l['Date'])}<span class="sub">{esc(l['Apply channel'])}</span></td>
-<td data-label="Stage"><span class="pill {st}">{esc(dict(STAGES)[st])}</span><span class="sub">{esc(l['Status'])}</span></td>
+<td class="co"><strong>{link(l['JD URL'], l['Company'])}</strong><span class="sub">{esc(l['Role'])}</span></td>
+<td class="num" data-label="Applied">{esc(l['Date'])}<span class="sub">{esc(channel_words(l['Apply channel']))}</span></td>
+<td data-label="Stage"><span class="pill {st}">{esc(dict(PIPE)[pipe(a)])}</span>{'<span class="sub need">Needs you</span>' if st == "action" else ""}<span class="sub">{esc(status_words(l['Status']))}</span></td>
 <td data-label="Contacts">{people_cell(a)}</td>
-<td class="em" data-label="Emails">{esc(l['Emails'] or '-')}</td>
+<td class="em" data-label="Emails">{esc(emails_words(l['Emails']))}</td>
 <td data-label="Reply">{reply_cell(a)}</td>
-<td data-label="Next">{next_cell(a, rows, st)}</td>
+<td data-label="Next">{next_cell(a, rows, st, today)}</td>
 </tr>"""
 
 
@@ -176,13 +231,14 @@ def card_html(a, rows, st, today):
     rows = [r for r in rows if not INTERVIEW.match(r["Action"])] if ivs else rows
     if rows and st != "closed":
         r = rows[0]
-        nxt = f'<div class="nx"><span class="state {esc(r["State"])}">{esc(r["State"])}</span> {esc(r["Action"])}</div>'
+        nxt = (f'<div class="nx"><span class="state {esc(r["State"])}">{esc(STATE_WORDS[r["State"]])}</span> '
+               f'{esc(action_words(r["Action"]))}</div>')
     elif l["Status"].strip().lower() in NOT_IN_YET:
         nxt = '<div class="nx">finish the application</div>'
     outcome = a["reply"].get("Outcome", "")
     out = f'<div class="oc">{esc(outcome)}</div>' if p == "closed" and outcome else ""
     flag = '<span class="dot" title="Needs you"></span>' if st == "action" else ""
-    applied = " · ".join(x for x in (l["Date"], l["Apply channel"]) if x)
+    applied = " · ".join(x for x in (l["Date"], channel_words(l["Apply channel"])) if x)
     return p, f"""<article class="card" tabindex="0" data-app="{esc(a['id'])}" data-pipe="{p}" data-stage="{st}" data-s="{esc(search_text(a))}">
 <div class="ct"><strong>{esc(l['Company'])}</strong>{flag}</div>
 <div class="sub">{esc(l['Role'])}</div>
@@ -191,18 +247,19 @@ def card_html(a, rows, st, today):
 </article>"""
 
 
-def app_data(a, rows, st):
+def app_data(a, rows, st, today):
     """What the card's detail panel shows, as plain values (the page escapes them as text)."""
     l, r = a["log"], a["reply"]
     notes = [n.strip() for n in r.get("Notes", "").split(";") if n.strip()]
     return {
         "id": a["id"], "company": l["Company"], "role": l["Role"], "url": l["JD URL"] if web(l["JD URL"]) else "",
-        "link_text": "" if web(l["JD URL"]) else l["JD URL"], "applied": l["Date"], "channel": l["Apply channel"],
-        "status": l["Status"], "cv": l["CV"], "emails": l["Emails"], "pipe": pipe(a), "stage": st,
-        "outcome": r.get("Outcome", ""), "got": r.get("Got back?", ""), "reply_date": r.get("Reply date", ""),
+        "link_text": "" if web(l["JD URL"]) else l["JD URL"], "applied": l["Date"], "channel": channel_words(l["Apply channel"]),
+        "status": status_words(l["Status"]), "cv": l["CV"], "emails": l["Emails"], "pipe": pipe(a), "stage": st,
+        "outcome": "" if r.get("Outcome", "") in ("", "Pending") else r["Outcome"], "got": r.get("Got back?", ""), "reply_date": r.get("Reply date", ""),
         "reply_from": r.get("Reply from", ""), "notes": notes,
-        "people": [[label, who, state] for label, (who, state) in tracker.recipients(a).items()],
-        "next": [{k: x[k] for k in ("State", "Action", "Due", "Next")} for x in rows],
+        "people": [[label, who, people_words(state, a["closed"])] for label, (who, state) in tracker.recipients(a).items()],
+        "next": [{"state": x["State"], "label": STATE_WORDS[x["State"]], "action": x["Action"],
+                  "text": action_words(x["Action"]), "when": when_words(x, today)} for x in rows if st != "closed"],
         "open": [f["Action"] for f in a["follow"] if not f["Done"]],
         "interviews": interviews(a),
     }
@@ -233,7 +290,8 @@ h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0;letter-spacing:-.02em
 .facts{color:var(--muted);margin:4px 0 0;font-size:13px}
 .quiet{color:var(--muted)}
 .warn{border:1px solid var(--bad);color:var(--bad);background:var(--surface);border-radius:6px;padding:10px 14px;margin:0;font-size:13px}
-.warn li{margin-left:1em}
+.warn li{margin-left:1em}.warn li.lead{list-style:none;margin-left:0;font-weight:600}
+.sub.need{color:var(--action);font-weight:600}
 .hint{margin:0;font-size:13px;color:var(--muted)}
 .tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .chip,.btn{font:inherit;font-size:13px;color:var(--ink);cursor:pointer;border:1px solid var(--line);background:var(--surface);
@@ -391,8 +449,8 @@ JS = r"""
     var title=a.url?h('a',{href:a.url,target:'_blank',rel:'noopener noreferrer',text:a.company}):a.company;
     d.appendChild(h('div',{class:'row'},h('h3',null,title),h('button',{class:'x','aria-label':'Close',text:'\u00d7',onclick:function(){dlg.close();}})));
     d.appendChild(h('div',null,h('div',{text:a.role}),
-      h('div',{class:'sub',text:['Applied '+(a.applied||'?'),a.channel,'Status '+a.status].filter(Boolean).join(' \u00b7 ')}),
-      h('div',{class:'row'},h('span',{class:'pill '+a.stage,text:LABEL[a.pipe]}),a.outcome?h('span',{class:'sub',text:'Outcome: '+a.outcome+(a.reply_date?' ('+a.reply_date+')':'')+(a.reply_from?', from '+a.reply_from:'')}):null),
+      h('div',{class:'sub',text:['Applied '+(a.applied||'?'),a.channel,a.status].filter(Boolean).join(' \u00b7 ')}),
+      h('div',{class:'row'},h('span',{class:'pill '+a.stage,text:LABEL[a.pipe]}),a.outcome?h('span',{class:'sub',text:'Result: '+a.outcome+(a.reply_date?' ('+a.reply_date+')':'')+(a.reply_from?', from '+a.reply_from:'')}):null),
       a.link_text?h('div',{class:'sub',text:'Link: '+a.link_text}):null));
     // interviews
     var ivList=a.interviews.length?h('ul',null,a.interviews.map(function(i){
@@ -405,9 +463,9 @@ JS = r"""
     // next
     var openSet={}; a.open.forEach(function(x){openSet[x]=1;});
     var nx=a.next.length?h('ul',null,a.next.map(function(r){
-      var done=openSet[r.Action]?h('button',{class:'btn live-only',text:'Done',onclick:function(e){
-        send('done',{id:id,action:r.Action},err,e.target,id);}}):null;
-      return h('li',null,h('span',{class:'state '+r.State,text:r.State}),' '+r.Action+' ',h('span',{class:'sub',text:r.Due+' \u00b7 '+r.Next}),done);
+      var done=openSet[r.action]?h('button',{class:'btn live-only',text:'Done',onclick:function(e){
+        send('done',{id:id,action:r.action},err,e.target,id);}}):null;
+      return h('li',null,h('span',{class:'state '+r.state,text:r.label}),' '+r.text+' ',h('span',{class:'sub',text:r.when}),done);
     })):h('div',{class:'quiet',text:a.pipe==='closed'?'Nothing: it is closed.':a.pipe==='todo'?'Finish the application.':'Nothing due.'});
     d.appendChild(section('Next',nx));
     if(a.people.length)d.appendChild(section('People',h('ul',null,a.people.map(function(p){
@@ -483,17 +541,18 @@ def render(today=None, key=None):
     rows, cards, data = [], {k: [] for k, _ in PIPE}, []
     for a in apps:
         due_rows = by_app.get(a["id"], [])
-        st, row = row_html(a, due_rows)
+        st, row = row_html(a, due_rows, today)
         rows.append((st, row))
         p, card = card_html(a, due_rows, st, today)
         cards[p].append((order[st], a["log"]["Date"], card))
-        data.append(app_data(a, due_rows, st))
+        data.append(app_data(a, due_rows, st, today))
     counts = {k: sum(st == k for st, _ in rows) for k, _ in STAGES}
     rows.sort(key=lambda x: order[x[0]])  # stable: log order within a stage
     chips = f'<button class="chip" data-f="all" aria-pressed="true">All<span>{len(rows)}</span></button>' + "".join(
         f'<button class="chip" data-f="{k}" aria-pressed="false">{esc(lbl)}<span>{counts[k]}</span></button>'
         for k, lbl in STAGES)
-    warn_html = ('<ul class="warn">' + "".join(f"<li>{esc(w)}</li>" for w in warns) + "</ul>") if warns else ""
+    warn_html = ('<ul class="warn"><li class="lead">Something in your tracker needs fixing. Ask your assistant to fix it; '
+                 'it will know what these mean:</li>' + "".join(f"<li>{esc(w)}</li>" for w in warns) + "</ul>") if warns else ""
     body = "\n".join(h for _, h in rows) or '<tr data-stage="waiting" data-s=""><td colspan="7" class="quiet">No applications yet.</td></tr>'
     cols = []
     for k, label in PIPE:
@@ -509,7 +568,7 @@ def render(today=None, key=None):
 <style>{CSS}</style></head>
 <body data-live="{'1' if live else '0'}" data-key="{esc(key or '')}"><main class="page">
 <header><div><h1>Applications</h1>
-<p class="facts">{len(apps)} applications · {counts['action']} need you · {'live, ' if live else ''}built {esc(today.isoformat())} from outreach/log.md, replies.md, followups.md</p></div>
+<p class="facts">{len(apps)} applications · {counts['action']} need you · updated {esc(today.isoformat())}</p></div>
 <button class="btn primary live-only" id="addbtn">+ Add a job you applied to</button></header>
 <p class="hint static-only">This page is a snapshot. To move cards, add notes and interview dates, or add a job you applied to elsewhere, ask your assistant to open your board.</p>
 {warn_html}

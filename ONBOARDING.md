@@ -22,7 +22,7 @@ The owner answers the whole round in one reply. A question that hangs on another
 
 # Session 1: first shortlist
 
-Offer the [15-minute start](flow/fast-start.md) first.
+Start with the [15-minute start](flow/fast-start.md).
 
 ## 1. Check what you can do
 

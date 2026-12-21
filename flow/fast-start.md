@@ -4,7 +4,7 @@ The easy way through the whole onboarding: a first shortlist in 15 minutes, then
 
 A first shortlist of real jobs from three things: the CV, the titles wanted and where. Everything else in session 1 of [`ONBOARDING.md`](../ONBOARDING.md) waits until a step needs it, and nothing in this start sends, applies or signs in anywhere.
 
-Offer it before step 1 of session 1, recommended for anyone new to the kit: "I can have a first list of jobs for you in about 15 minutes, from your CV, the job titles you want and where. The rest of the setup comes later, only when it is needed. Or we do the full first session now, 45 to 60 minutes." Yes → write `Start: 15-minute` in `profile/onboarding.md` and run the steps below; each ends like an onboarding step, with `Step N done (15-minute)` and the date. No → session 1 as written.
+It is how every new owner starts. Tell them before step 1: "I can have a first list of jobs for you in about 15 minutes, from your CV, the job titles you want and where. The rest of the setup comes in short steps, each when it is needed." Write `Start: 15-minute` in `profile/onboarding.md` and run the steps below; each ends like an onboarding step, with `Step N done (15-minute)` and the date. Session 1 as written runs only when the owner asks for the whole setup in one go.
 
 ## 1. Check the basics (2 minutes)
 
@@ -62,7 +62,7 @@ After the 15-minute start there is no session 2 to schedule and no "full or quic
 |---|---|---|---|---|
 | **Your job sites** | right after the first look | step 7 for the job sites they name (LinkedIn, Jobify360, any board), uses `search_jobs` and `read_people` only, recommended yes; they sign in themselves in the controlled browser. Test "Drive a browser" first. Then one search per target title on each site, scored into the same triage file | 3 to 5 min | `Add-on sites done` |
 | **Your companies** | the second search, or when they name a company | step 3 item 5 (wish list, boards) and step 4's `watch`; then step 9 | 5 min | `Add-on companies done`, `Step 9 done` |
-| **Ready to apply** | the first time they want to apply | session 2's **Quick start** exactly as `ONBOARDING.md` describes it, with the market check of step 3 in the first round; sending through drafts: B2 when a Gmail (or other mail) connector is connected, else B1, and the app password is offered later as an upgrade ("your CV attached automatically"). Ends with step 10 on the job they picked | 45 to 60 min, most of it the first application | `Quick start`, `Step 6 done` … `Step 10 done` as there |
+| **Ready to apply** | the first time they want to apply | session 2's **Quick start** exactly as `ONBOARDING.md` describes it, with the market check of step 3 in the first round; sending through drafts, B1 recommended (a Gmail app password, made once in about three minutes, so every draft has the CV attached), B2 only when they would rather not make one (a connected mailbox; they drag the CV into each draft). Ends with step 10 on the job they picked | 45 to 60 min, most of it the first application | `Quick start`, `Step 6 done` … `Step 10 done` as there |
 | **The rest** | after the first application, then at the first review | the deferred parts session 2's Quick start lists (rest of step 7, step 8 items 2, 3 and 5), one per offer | 3 to 10 min each | as there |
 
 Each deferred capability row of step 1 is tested in the add-on that first needs it: Drive a browser in **Your job sites** (or **Ready to apply** when that comes first), Print a PDF at step 6 item 4, Check a mail server at step 8 item 1.
